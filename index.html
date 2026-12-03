@@ -78,6 +78,17 @@ header h1{margin:0;font-size:20px;font-weight:700;flex:none;white-space:nowrap}
 .sform .grid .lbl{width:auto}
 .sform .grid select{width:100%}
 .sform .ch{font-size:12px;color:var(--sub);font-weight:600;padding-left:2px}
+.tool{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;background:var(--bg);border-bottom:1px solid var(--line)}
+.tool .cnt{font-size:14px}
+.tool select{width:auto;min-height:38px;padding:4px 8px;font-size:15px}
+.tool .more{min-width:44px;min-height:40px;font-size:22px;font-weight:700;color:var(--sub);border-radius:10px;line-height:1}
+.menu{display:flex;flex-direction:column;gap:8px}
+.menu .btn{width:100%;text-align:left;padding:0 16px;min-height:52px}
+.menu .btn small{display:block;font-weight:400;font-size:12px;color:var(--sub);margin-top:-2px}
+.menu .btn.del small{color:inherit;opacity:.8}
+.card textarea{width:100%;min-height:180px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);
+  font:13px/1.5 ui-monospace,Menlo,monospace;resize:vertical}
+.card p.note{margin:0 0 10px;font-size:14px;color:var(--sub)}
 #sRows{flex:1;min-height:0;overflow-y:auto;background:var(--panel);padding-bottom:24px}
 
 .bar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--bg)}
@@ -152,13 +163,18 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   </section>
 
   <section class="pane edit-mode" id="pane-memo">
+    <div class="tool">
+      <span class="cnt" id="total"></span>
+      <label for="sortSel" class="cnt" style="flex:none">並び順</label>
+      <select id="sortSel"><option value="added">登録順</option><option value="type">種類順</option><option value="slot">スロット順</option></select>
+      <button id="moreBtn" class="more" aria-label="メニュー">⋯</button>
+    </div>
     <div class="wrap">
       <div id="rows"></div>
       <div class="rail" aria-hidden="true"><span>ここでスクロール</span></div>
     </div>
     <div id="editBar" class="bar">
-      <span class="cnt" id="total"></span>
-      <button id="addBtn" class="btn pri">＋ 護石を追加</button>
+      <button id="addBtn" class="btn pri" style="flex:1">＋ 護石を追加</button>
     </div>
     <div id="selBar" class="bar" hidden>
       <span class="cnt" id="cnt">行をなぞって選択</span>
@@ -215,6 +231,27 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     </div>
   </form>
 </div>
+<div class="sheet" id="menuSheet" hidden>
+  <div class="card">
+    <h2>メニュー</h2>
+    <div class="menu">
+      <button class="btn" id="mBackup">バックアップ(書き出し)<small>登録した護石をテキストにしてコピー</small></button>
+      <button class="btn" id="mRestore">復元(読み込み)<small>バックアップやコピーしたテキストから登録</small></button>
+      <button class="btn del" id="mDelSel" hidden></button>
+      <button class="btn del" id="mDelAll">すべて削除<small>直後なら元に戻せます</small></button>
+      <button class="btn" data-close style="text-align:center">閉じる</button>
+    </div>
+  </div>
+</div>
+<div class="sheet" id="dataSheet" hidden>
+  <div class="card">
+    <h2 id="dTitle"></h2>
+    <p class="note" id="dNote"></p>
+    <textarea id="dText" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+    <div class="err" id="dErr" style="margin:8px 0 0"></div>
+    <div class="acts" id="dActs"></div>
+  </div>
+</div>
 <datalist id="skills"></datalist>
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
@@ -270,12 +307,17 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     r.append(k, sk(t.s1, t.v1, hits && hits[0]), sk(t.s2, t.v2, hits && hits[1]), sl);
     return r;
   }
-  let mode = 'edit', rowEls = [], sel = null;
+  let mode = 'edit', rowEls = [], sel = null, view = [], sortKey = 'added';
+  try { sortKey = localStorage.getItem('mhxx-sort') || 'added'; } catch (e) {}
   function render() {
     const box = $('#rows');
     box.textContent = '';
     box.append(headRow());
-    rowEls = list.map((t, i) => { const r = makeRow(t, i); box.append(r); return r; });
+    const rank = t => { const k = TYPES.indexOf(t.type); return k < 0 ? 99 : k; };
+    view = list.map((_, i) => i);
+    if (sortKey === 'type') view.sort((a, b) => rank(list[a]) - rank(list[b]) || list[b].slot - list[a].slot || a - b);
+    else if (sortKey === 'slot') view.sort((a, b) => list[b].slot - list[a].slot || rank(list[a]) - rank(list[b]) || a - b);
+    rowEls = view.map((i, pos) => { const r = makeRow(list[i], i); r.dataset.p = pos; box.append(r); return r; });
     if (!list.length) {
       const p = emptyP('護石はまだ登録されていません。下の「護石を追加」から登録できます。');
       const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'サンプルデータを入れて試す';
@@ -314,7 +356,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     const cy = Math.min(Math.max(y, r.top + 36), r.bottom - 1);
     const el = document.elementFromPoint(r.left + 24, cy);
     const row = el && el.closest && el.closest('.r.item');
-    if (row && box.contains(row)) return +row.dataset.i;
+    if (row && box.contains(row)) return +row.dataset.p;
     const f = rowEls[0].getBoundingClientRect(), l = rowEls[rowEls.length - 1].getBoundingClientRect();
     if (cy < f.top) return 0;
     if (cy > l.bottom) return rowEls.length - 1;
@@ -336,7 +378,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     const row = e.target.closest('.r.item'); if (!row) return;
     e.preventDefault();
     dragging = true; pid = e.pointerId; py = e.clientY;
-    const i = +row.dataset.i; sel = { a: i, b: i }; paint();
+    const i = +row.dataset.p; sel = { a: i, b: i }; paint();
     try { box.setPointerCapture(pid); } catch (er) {}
     cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
   });
@@ -360,11 +402,13 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   });
 
   $('#allBtn').addEventListener('click', () => { if (list.length) { sel = { a: 0, b: list.length - 1 }; paint(); } });
+  $('#sortSel').value = sortKey;
+  $('#sortSel').addEventListener('change', () => { sortKey = $('#sortSel').value; try { localStorage.setItem('mhxx-sort', sortKey); } catch (e) {} render(); });
   $('#clrBtn').addEventListener('click', () => { sel = null; paint(); });
   $('#copyBtn').addEventListener('click', async () => {
     if (!sel) return;
     const lo = Math.min(sel.a, sel.b), hi = Math.max(sel.a, sel.b);
-    const text = list.slice(lo, hi + 1).map(lineOf).join('\n');
+    const text = view.slice(lo, hi + 1).map(i => lineOf(list[i])).join('\n');
     let ok = false;
     try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {}
     if (!ok) {
@@ -408,7 +452,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     const added = editing < 0;
     if (added) list.push(t); else list[editing] = t;
     save(); closeSheet(); render();
-    if (added) box.scrollTop = box.scrollHeight;
+    if (added) { const el = box.querySelector(`.r.item[data-i="${list.length - 1}"]`); if (el) el.scrollIntoView({ block: 'nearest' }); }
     toast(added ? '登録しました' : '更新しました');
   });
   $('#cancelBtn').addEventListener('click', closeSheet);
@@ -420,6 +464,94 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     toast('削除しました', '元に戻す', () => { list.splice(Math.min(i, list.length), 0, gone); save(); render(); });
   });
   $('#addBtn').addEventListener('click', () => openSheet(-1));
+
+  /* ---------- メニュー・バックアップ・削除 ---------- */
+  const openS = id => { $('#toast').classList.remove('show'); $(id).hidden = false; }, closeS = id => { $(id).hidden = true; if (document.activeElement) document.activeElement.blur(); };
+  for (const id of ['#menuSheet', '#dataSheet']) $(id).addEventListener('click', e => { if (e.target.id === id.slice(1) || e.target.closest('[data-close]')) closeS(id); });
+  $('#moreBtn').addEventListener('click', () => {
+    const n = sel ? Math.abs(sel.b - sel.a) + 1 : 0, b = $('#mDelSel');
+    b.hidden = !(mode === 'select' && n);
+    if (n) { b.textContent = `選択中の${n}個を削除`; const sm = document.createElement('small'); sm.textContent = '直後なら元に戻せます'; b.append(sm); }
+    $('#mDelAll').disabled = !list.length; $('#mBackup').disabled = !list.length;
+    openS('#menuSheet');
+  });
+  function replaceAll(next, msg) {
+    const prev = list; list = next; save(); render();
+    toast(msg, '元に戻す', () => { list = prev; save(); render(); });
+  }
+  $('#mDelSel').addEventListener('click', () => {
+    if (!sel) return;
+    const lo = Math.min(sel.a, sel.b), hi = Math.max(sel.a, sel.b), gone = new Set(view.slice(lo, hi + 1));
+    closeS('#menuSheet');
+    replaceAll(list.filter((_, i) => !gone.has(i)), `${gone.size}個を削除しました`);
+  });
+  $('#mDelAll').addEventListener('click', () => { closeS('#menuSheet'); replaceAll([], 'すべて削除しました'); });
+
+  function dataSheet(title, note, text, ro, acts) {
+    $('#dTitle').textContent = title; $('#dNote').textContent = note;
+    const ta = $('#dText'); ta.value = text; ta.readOnly = ro; $('#dErr').textContent = '';
+    const box2 = $('#dActs'); box2.textContent = '';
+    const sp = document.createElement('span'); sp.className = 'sp'; box2.append(sp);
+    for (const [label, cls, fn] of acts) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.textContent = label; b.addEventListener('click', fn); box2.append(b); }
+    closeS('#menuSheet'); openS('#dataSheet');
+  }
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    const t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', '');
+    t.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+    document.body.append(t); t.select(); t.setSelectionRange(0, text.length);
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    t.remove(); return ok;
+  }
+  $('#mBackup').addEventListener('click', () => {
+    const text = JSON.stringify({ app: 'mhxx-talisman-memo', v: 1, items: list });
+    dataSheet('バックアップ', `${list.length}個の護石をテキストにしました。コピーして、メモアプリなどに保存しておいてください。`, text, true, [
+      ['閉じる', '', () => closeS('#dataSheet')],
+      ['コピー', 'pri', async () => { const ok = await copyText(text); toast(ok ? 'バックアップをコピーしました' : 'コピーできませんでした'); if (ok) closeS('#dataSheet'); }],
+    ]);
+  });
+  function clean(t) {
+    if (!t || typeof t !== 'object') return null;
+    const type = String(t.type || '').replace(/の護石$/, ''), s1 = String(t.s1 || '').trim(), s2 = String(t.s2 || '').trim();
+    const v1 = Math.round(+t.v1), v2 = s2 ? Math.round(+t.v2) : 0, slot = Math.round(+t.slot);
+    if (!TYPES.includes(type) || !s1 || !Number.isFinite(v1) || !v1 || !Number.isFinite(v2) || (s2 && !v2) || !(slot >= 0 && slot <= 3)) return null;
+    return { type, s1, v1, s2, v2, slot };
+  }
+  function parseInput(text) {
+    text = text.trim();
+    if (!text) return { items: [], bad: 0 };
+    let raw = null;
+    if (text[0] === '{' || text[0] === '[') {
+      try { const j = JSON.parse(text); raw = Array.isArray(j) ? j : j.items; } catch (e) { raw = null; }
+    }
+    if (!Array.isArray(raw)) {
+      // コピーした行形式:「龍の護石 痛撃+5 白疾風+3 スロ3」
+      raw = text.split(/\r?\n/).filter(l => l.trim()).map(l => {
+        const m = l.trim().split(/[\s　]+/);
+        const sk = x => { const r = /^(.+?)([+＋\-−]\d+)$/.exec(x || ''); return r ? [r[1], +r[2].replace('＋', '+').replace('−', '-')] : null; };
+        const slotM = /^スロ(?:ット)?(\d)$/.exec(m[m.length - 1] || '');
+        const a = sk(m[1]), b = m.length > 3 ? sk(m[2]) : null;
+        return a && slotM ? { type: m[0], s1: a[0], v1: a[1], s2: b ? b[0] : '', v2: b ? b[1] : 0, slot: +slotM[1] } : null;
+      });
+    }
+    const items = []; let bad = 0;
+    for (const r of raw) { const c = clean(r); if (c) items.push(c); else bad++; }
+    return { items, bad };
+  }
+  $('#mRestore').addEventListener('click', () => {
+    const run = how => {
+      const { items, bad } = parseInput($('#dText').value);
+      if (!items.length) { $('#dErr').textContent = '読み込める護石が見つかりませんでした'; return; }
+      closeS('#dataSheet');
+      const note = bad ? `(読めない行${bad}件はスキップ)` : '';
+      replaceAll(how === 'add' ? list.concat(items) : items, `${items.length}個を${how === 'add' ? '追加' : '読み込み'}しました${note}`);
+    };
+    dataSheet('復元', 'バックアップしたテキスト、または選択モードでコピーした行を貼り付けてください。', '', false, [
+      ['キャンセル', '', () => closeS('#dataSheet')],
+      ['置き換え', '', () => run('replace')],
+      ['追加', 'pri', () => run('add')],
+    ]);
+  });
 
   /* ---------- 所持護石検索 ---------- */
   const vOpts = '<option value="">指定なし</option>' + Array.from({ length: 15 }, (_, i) => `<option value="${i + 1}">${i + 1}以上</option>`).join('');
