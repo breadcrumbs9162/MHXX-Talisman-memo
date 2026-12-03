@@ -63,7 +63,18 @@ header h1{margin:0;font-size:20px;font-weight:700;flex:none;white-space:nowrap}
   align-items:center;justify-content:center;border-left:1px dashed var(--line)}
 .sel-mode .rail{display:flex}
 .rail span{writing-mode:vertical-rl;font-size:12px;color:var(--sub);letter-spacing:.2em}
-#emptyMsg{padding:48px 24px;margin:0;text-align:center;color:var(--sub)}
+.empty{padding:48px 24px;margin:0;text-align:center;color:var(--sub)}
+.empty .btn{display:block;margin:16px auto 0}
+.r .s.hit{font-weight:700}
+.r .s.hit::before{content:"";display:inline-block;width:6px;height:6px;border-radius:3px;background:var(--accent);margin-right:5px;vertical-align:middle}
+.sform{padding:12px 14px 4px;background:var(--bg);border-bottom:1px solid var(--line)}
+.sform .row{display:flex;gap:8px;margin-bottom:8px;align-items:center}
+.sform .row input{flex:1}
+.sform select{width:auto;flex:none;padding:8px 10px}
+.sform .row .tp{flex:1}
+.sform .chips button{min-height:40px;font-size:15px}
+.sform .lbl{flex:none;font-size:13px;font-weight:600;color:var(--sub);width:3.4em}
+#sRows{flex:1;min-height:0;overflow-y:auto;background:var(--panel);padding-bottom:24px}
 
 .bar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--bg)}
 .bar[hidden]{display:none}
@@ -121,7 +132,16 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   </header>
 
   <section class="pane" id="pane-search" hidden>
-    <div class="ph"><b>護石検索</b>準備中です</div>
+    <form class="sform" id="sForm" autocomplete="off">
+      <div class="row"><span class="lbl">スキル</span><input type="text" id="qS1" list="skills" enterkeyhint="search"><select id="qV1" aria-label="スキルの下限"></select></div>
+      <div class="row"><span class="lbl">スキル</span><input type="text" id="qS2" list="skills" enterkeyhint="search"><select id="qV2" aria-label="2つ目のスキルの下限"></select></div>
+      <div class="row"><span class="lbl">種類</span><select id="qType" class="tp" aria-label="護石の種類"></select></div>
+      <div class="row"><span class="lbl">スロ</span><div class="chips" id="qSlot" style="flex:1">
+        <button type="button" data-v="0" aria-pressed="true">全て</button><button type="button" data-v="1">1以上</button><button type="button" data-v="2">2以上</button><button type="button" data-v="3">3</button>
+      </div></div>
+    </form>
+    <div id="sRows"></div>
+    <div class="bar"><span class="cnt" id="sCnt"></span><button id="sClr" class="btn">条件をクリア</button></div>
   </section>
 
   <section class="pane edit-mode" id="pane-memo">
@@ -146,7 +166,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   </section>
 
   <nav class="tabs" role="tablist" aria-label="画面切り替え">
-    <button role="tab" data-tab="search" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>護石検索</button>
+    <button role="tab" data-tab="search" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>所持護石検索</button>
     <button role="tab" data-tab="memo" aria-selected="true"><svg viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg>護石メモ</button>
     <button role="tab" data-tab="read" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8 12h8"/></svg>護石読取</button>
   </nav>
@@ -162,7 +182,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     <div class="f">
       <label for="fS1">スキル1</label>
       <div class="sk">
-        <input type="text" id="fS1" list="skills" placeholder="例:痛撃" enterkeyhint="next">
+        <input type="text" id="fS1" list="skills" enterkeyhint="next">
         <div class="num" data-for="v1"><button type="button" data-d="-1" aria-label="減らす">−</button><output id="v1">+1</output><button type="button" data-d="1" aria-label="増やす">＋</button></div>
       </div>
     </div>
@@ -170,14 +190,14 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     <div class="f">
       <label for="fS2">スキル2(なければ空欄)</label>
       <div class="sk">
-        <input type="text" id="fS2" list="skills" placeholder="例:白疾風" enterkeyhint="done">
+        <input type="text" id="fS2" list="skills" enterkeyhint="done">
         <div class="num" data-for="v2"><button type="button" data-d="-1" aria-label="減らす">−</button><output id="v2">+1</output><button type="button" data-d="1" aria-label="増やす">＋</button></div>
       </div>
     </div>
     <div class="f">
       <span class="lb">スロット</span>
       <div class="chips" id="fSlot">
-        <button type="button" data-v="0">なし</button><button type="button" data-v="1">○</button><button type="button" data-v="2">○○</button><button type="button" data-v="3">○○○</button>
+        <button type="button" data-v="0">0</button><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button>
       </div>
     </div>
     <div class="acts">
@@ -200,6 +220,20 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   $('#skills').innerHTML = SKILLS.map(s => `<option value="${s}">`).join('');
   $('#fType').innerHTML = TYPES.map(t => `<option value="${t}">${t}の護石</option>`).join('');
 
+  const SAMPLE = [
+    { type: '龍', s1: '痛撃', v1: 5, s2: '白疾風', v2: 3, slot: 3 },
+    { type: '龍', s1: '攻撃', v1: 10, s2: '達人', v2: 6, slot: 2 },
+    { type: '王', s1: '達人', v1: 12, s2: '', v2: 0, slot: 3 },
+    { type: '女王', s1: '匠', v1: 4, s2: '斬れ味', v2: 3, slot: 1 },
+    { type: '龍', s1: '痛撃', v1: 7, s2: '攻撃', v2: -3, slot: 2 },
+    { type: '城塞', s1: '回避性能', v1: 8, s2: '体術', v2: 4, slot: 0 },
+    { type: '王', s1: '溜め短縮', v1: 6, s2: '痛撃', v2: 3, slot: 1 },
+    { type: '騎士', s1: '耐震', v1: 9, s2: '', v2: 0, slot: 2 },
+    { type: '龍', s1: '白疾風', v1: 5, s2: '回避性能', v2: 4, slot: 3 },
+    { type: '女王', s1: '砲術', v1: 7, s2: '匠', v2: -2, slot: 2 },
+    { type: '闘士', s1: '気絶', v1: 6, s2: '加護', v2: 5, slot: 0 },
+    { type: '龍', s1: '攻撃', v1: 13, s2: '', v2: 0, slot: 1 },
+  ];
   let list = [];
   try { const v = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(v)) list = v; } catch (e) {}
   function save() {
@@ -208,30 +242,40 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
 
   const sgn = v => (v > 0 ? '+' : '') + v;
-  const slotTxt = n => n ? '○'.repeat(n) : '';
-  const lineOf = t => [t.type + 'の護石', t.s1 + sgn(t.v1), t.s2 ? t.s2 + sgn(t.v2) : '', t.slot ? 'スロ' + slotTxt(t.slot) : 'スロなし'].filter(Boolean).join(' ');
+  const lineOf = t => [t.type + 'の護石', t.s1 + sgn(t.v1), t.s2 ? t.s2 + sgn(t.v2) : '', 'スロ' + t.slot].filter(Boolean).join(' ');
 
   /* ---------- 表 ---------- */
+  function headRow() {
+    const head = document.createElement('div'); head.className = 'r head';
+    for (const h of ['種類', 'スキル1', 'スキル2', 'スロ']) { const c = document.createElement('span'); c.textContent = h; head.append(c); }
+    return head;
+  }
+  function emptyP(msg) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = msg; return p; }
+  function makeRow(t, i, hits) {
+    const r = document.createElement('div'); r.className = 'r item'; r.dataset.i = i;
+    const k = document.createElement('span'); k.className = 'k'; k.textContent = t.type;
+    const sk = (name, v, hit) => {
+      const c = document.createElement('span'); c.className = 's' + (hit ? ' hit' : '');
+      if (!name) { c.classList.add('none'); c.textContent = '―'; return c; }
+      c.append(name); const b = document.createElement('i'); b.textContent = sgn(v); if (v < 0) b.className = 'neg'; c.append(b); return c;
+    };
+    const sl = document.createElement('span'); sl.className = 'sl' + (t.slot ? '' : ' none'); sl.textContent = t.slot;
+    r.append(k, sk(t.s1, t.v1, hits && hits[0]), sk(t.s2, t.v2, hits && hits[1]), sl);
+    return r;
+  }
   let mode = 'edit', rowEls = [], sel = null;
   function render() {
     const box = $('#rows');
     box.textContent = '';
-    const head = document.createElement('div'); head.className = 'r head';
-    for (const h of ['種類', 'スキル1', 'スキル2', 'スロ']) { const c = document.createElement('span'); c.textContent = h; head.append(c); }
-    box.append(head);
-    rowEls = list.map((t, i) => {
-      const r = document.createElement('div'); r.className = 'r item'; r.dataset.i = i;
-      const k = document.createElement('span'); k.className = 'k'; k.textContent = t.type;
-      const sk = (name, v) => {
-        const c = document.createElement('span'); c.className = 's';
-        if (!name) { c.classList.add('none'); c.textContent = '―'; return c; }
-        c.append(name); const b = document.createElement('i'); b.textContent = sgn(v); if (v < 0) b.className = 'neg'; c.append(b); return c;
-      };
-      const sl = document.createElement('span'); sl.className = 'sl' + (t.slot ? '' : ' none'); sl.textContent = t.slot ? slotTxt(t.slot) : '―';
-      r.append(k, sk(t.s1, t.v1), sk(t.s2, t.v2), sl);
-      box.append(r); return r;
-    });
-    if (!list.length) { const p = document.createElement('p'); p.id = 'emptyMsg'; p.textContent = '護石はまだ登録されていません。下の「護石を追加」から登録できます。'; box.append(p); }
+    box.append(headRow());
+    rowEls = list.map((t, i) => { const r = makeRow(t, i); box.append(r); return r; });
+    if (!list.length) {
+      const p = emptyP('護石はまだ登録されていません。下の「護石を追加」から登録できます。');
+      const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'サンプルデータを入れて試す';
+      b.addEventListener('click', () => { list = SAMPLE.map(t => ({ ...t })); save(); render(); toast('サンプルを入れました'); });
+      p.append(b); box.append(p);
+    }
+    runSearch();
     $('#total').textContent = list.length ? `${list.length}個` : '';
     sel = null; paint();
   }
@@ -369,6 +413,61 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     toast('削除しました', '元に戻す', () => { list.splice(Math.min(i, list.length), 0, gone); save(); render(); });
   });
   $('#addBtn').addEventListener('click', () => openSheet(-1));
+
+  /* ---------- 所持護石検索 ---------- */
+  const vOpts = '<option value="">指定なし</option>' + Array.from({ length: 15 }, (_, i) => `<option value="${i + 1}">${i + 1}以上</option>`).join('');
+  $('#qV1').innerHTML = vOpts; $('#qV2').innerHTML = vOpts;
+  $('#qType').innerHTML = '<option value="">指定なし</option>' + TYPES.map(t => `<option value="${t}">${t}の護石</option>`).join('');
+  let qSlot = 0;
+  const norm = x => x.trim().toLowerCase();
+  function skillVal(t, q) {
+    // 名前に q を含むスキルの値(どちらか高い方)。該当なしは null
+    let best = null, pos = -1;
+    if (t.s1 && norm(t.s1).includes(q)) { best = t.v1; pos = 0; }
+    if (t.s2 && norm(t.s2).includes(q) && (best === null || t.v2 > best)) { best = t.v2; pos = 1; }
+    return best === null ? null : { v: best, pos };
+  }
+  function runSearch() {
+    const q1 = norm($('#qS1').value), q2 = norm($('#qS2').value);
+    const m1 = +$('#qV1').value || null, m2 = +$('#qV2').value || null;
+    const ty = $('#qType').value;
+    const any = q1 || q2 || ty || qSlot || m1 || m2;
+    const res = [];
+    list.forEach((t, i) => {
+      if (ty && t.type !== ty) return;
+      if (qSlot && t.slot < qSlot) return;
+      const hits = [false, false]; let score = 0;
+      for (const [q, m] of [[q1, m1], [q2, m2]]) {
+        if (!q) continue;
+        const h = skillVal(t, q);
+        if (!h || (m && h.v < m)) return;
+        hits[h.pos] = true; score += h.v;
+      }
+      res.push({ t, i, hits, score });
+    });
+    res.sort((a, b) => b.score - a.score || b.t.slot - a.t.slot);
+    const box2 = $('#sRows'); box2.textContent = '';
+    box2.append(headRow());
+    for (const r of res) box2.append(makeRow(r.t, r.i, r.hits));
+    if (!list.length) box2.append(emptyP('まだ護石が登録されていません。「護石メモ」タブで登録してください。'));
+    else if (!res.length) box2.append(emptyP('条件に合う護石はありません'));
+    $('#sCnt').textContent = any ? `${res.length}件 / 全${list.length}個` : `全${list.length}個`;
+  }
+  for (const id of ['#qS1', '#qS2']) $(id).addEventListener('input', runSearch);
+  for (const id of ['#qV1', '#qV2', '#qType']) $(id).addEventListener('change', runSearch);
+  $('#qSlot').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    qSlot = +b.dataset.v;
+    for (const c of $('#qSlot').children) c.setAttribute('aria-pressed', c === b);
+    runSearch();
+  });
+  $('#sForm').addEventListener('submit', e => { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); });
+  $('#sClr').addEventListener('click', () => {
+    $('#qS1').value = ''; $('#qS2').value = ''; $('#qV1').value = ''; $('#qV2').value = ''; $('#qType').value = '';
+    qSlot = 0; for (const c of $('#qSlot').children) c.setAttribute('aria-pressed', c.dataset.v === '0');
+    runSearch();
+  });
+  $('#sRows').addEventListener('click', e => { const row = e.target.closest('.r.item'); if (row) openSheet(+row.dataset.i); });
 
   /* ---------- タブ・その他 ---------- */
   function setTab(t) {
