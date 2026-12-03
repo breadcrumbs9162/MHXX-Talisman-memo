@@ -14,67 +14,99 @@
 :root{
   color-scheme:light dark;
   --bg:#f6f4ef;--panel:#ffffff;--ink:#1d1f23;--sub:#6b6f76;--line:#e4e1d9;
-  --accent:#0f8a7e;--accent-ink:#ffffff;--sel:#bfeae4;--sel-edge:#0f8a7e;
+  --accent:#0f8a7e;--accent-ink:#ffffff;--sel:#bfeae4;--sel-edge:#0f8a7e;--danger:#c0392b;
 }
 @media (prefers-color-scheme:dark){
   :root{--bg:#16181c;--panel:#1f2227;--ink:#eceae4;--sub:#9a9ea6;--line:#2e3238;
-    --accent:#3cc4b5;--accent-ink:#0d1413;--sel:#1d4a45;--sel-edge:#3cc4b5}
+    --accent:#3cc4b5;--accent-ink:#0d1413;--sel:#1d4a45;--sel-edge:#3cc4b5;--danger:#ff7b6b}
 }
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);
-  font:16px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
+  font:16px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
   overflow:hidden;-webkit-text-size-adjust:100%}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
-button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .app{position:fixed;inset:0;display:flex;flex-direction:column;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
-header{display:flex;align-items:center;gap:12px;padding:10px 14px 10px;min-height:62px;border-bottom:1px solid var(--line)}
+header{display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:62px;border-bottom:1px solid var(--line)}
 header h1{margin:0;font-size:20px;font-weight:700;flex:none;white-space:nowrap}
-header .seg[hidden]{display:none}
 .seg{display:flex;flex:1;padding:3px;background:var(--line);border-radius:12px}
+.seg[hidden]{display:none}
 .seg button{flex:1;min-height:40px;border-radius:9px;font-size:16px;font-weight:600;color:var(--sub)}
 .seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .pane{flex:1;min-height:0;display:flex;flex-direction:column}
 .pane[hidden]{display:none}
-.body{flex:1;min-height:0;display:flex;flex-direction:column}
 .ph{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--sub);background:var(--panel);padding:24px;text-align:center}
 .ph b{font-size:20px;color:var(--ink)}
+
+/* 表 */
+.wrap{flex:1;min-height:0;position:relative;display:flex}
+#rows{flex:1;min-height:0;overflow-y:auto;background:var(--panel);padding-bottom:24px;overscroll-behavior:contain;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.sel-mode #rows{padding-right:48px}
+.r{display:grid;grid-template-columns:3.2rem minmax(0,1fr) minmax(0,1fr) 3.4rem;gap:8px;align-items:center;
+  padding:0 12px;min-height:46px;border-bottom:1px solid var(--line);border-left:4px solid transparent}
+.r.head{position:sticky;top:0;z-index:1;min-height:34px;background:var(--bg);font-size:12px;color:var(--sub);font-weight:600}
+.r .k{font-weight:700;white-space:nowrap}
+.r .s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r .s i{font-style:normal;color:var(--accent);font-weight:700;margin-left:3px;font-variant-numeric:tabular-nums}
+.r .s i.neg{color:var(--danger)}
+.r .sl{letter-spacing:.05em;white-space:nowrap;text-align:center}
+.r .none{color:var(--sub)}
+.r.item{cursor:pointer}
+.edit-mode .r.item:active{background:var(--line)}
+.sel-mode .r.item{touch-action:none}
+.r.on{background:var(--sel);border-left-color:var(--sel-edge)}
+.rail{position:absolute;top:34px;right:0;bottom:0;width:48px;pointer-events:none;display:none;
+  align-items:center;justify-content:center;border-left:1px dashed var(--line)}
+.sel-mode .rail{display:flex}
+.rail span{writing-mode:vertical-rl;font-size:12px;color:var(--sub);letter-spacing:.2em}
+#emptyMsg{padding:48px 24px;margin:0;text-align:center;color:var(--sub)}
+
+.bar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--bg)}
+.bar[hidden]{display:none}
+.cnt{flex:1;font-size:15px;color:var(--sub);white-space:nowrap}
+.cnt b{color:var(--ink);font-size:18px}
+.btn{min-height:44px;padding:0 14px;border-radius:12px;font-size:16px;font-weight:600;border:1px solid var(--line);background:var(--panel)}
+.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);padding:0 18px}
+.btn.del{color:var(--danger)}
+.btn:disabled{opacity:.4}
+.btn[hidden]{display:none}
+
 .tabs{display:flex;border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
 .tabs button{flex:1;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:600;color:var(--sub)}
 .tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabs button[aria-selected=true]{color:var(--accent)}
-#ta{flex:1;min-height:0;width:100%;border:0;resize:none;padding:12px 16px 40px;background:var(--panel);color:var(--ink);
-  font-size:16px;line-height:1.7;font-family:inherit;outline:none}
-#ta[hidden]{display:none}
-.wrap{flex:1;min-height:0;position:relative;display:flex}
-.wrap[hidden]{display:none}
-#lines{flex:1;min-height:0;overflow-y:auto;background:var(--panel);padding:8px 52px 24px 0;
-  touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:contain}
-.line{display:flex;gap:10px;padding:4px 10px 4px 0;min-height:34px;align-items:baseline;
-  touch-action:none;border-left:4px solid transparent;line-height:1.6}
-.line .n{flex:none;width:2.6em;text-align:right;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
-.line .x{flex:1;overflow-wrap:anywhere;white-space:pre-wrap}
-.line.on{background:var(--sel);border-left-color:var(--sel-edge)}
-.rail{position:absolute;top:0;right:0;bottom:0;width:48px;pointer-events:none;
-  display:flex;align-items:center;justify-content:center;border-left:1px dashed var(--line)}
-.rail span{writing-mode:vertical-rl;font-size:12px;color:var(--sub);letter-spacing:.2em}
-#hint{position:absolute;left:0;right:48px;top:40%;margin:0;text-align:center;color:var(--sub);pointer-events:none;padding:0 16px}
-.bar{display:flex;align-items:center;gap:8px;padding:10px 12px;
-  border-top:1px solid var(--line);background:var(--bg)}
-.bar[hidden]{display:none}
-.bar .cnt{flex:1;font-size:15px;color:var(--sub);white-space:nowrap}
-.bar .cnt b{color:var(--ink);font-size:18px}
-.btn{min-height:44px;padding:0 14px;border-radius:12px;font-size:16px;font-weight:600;border:1px solid var(--line);background:var(--panel)}
-.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);padding:0 20px}
-.btn:disabled{opacity:.4}
-.status{font-size:12px;color:var(--sub);padding:4px 16px 6px;text-align:right;background:var(--panel)}
-.status[hidden]{display:none}
-#toast{position:fixed;left:50%;bottom:calc(140px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
-  background:#222;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;
+
+/* 入力シート */
+.sheet{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(0,0,0,.35)}
+.sheet[hidden]{display:none}
+.card{background:var(--bg);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));
+  max-height:92%;overflow-y:auto;box-shadow:0 -8px 24px rgba(0,0,0,.2)}
+.card h2{margin:0 0 12px;font-size:18px}
+.f{margin-bottom:14px}
+.f>label,.f>.lb{display:block;font-size:13px;font-weight:600;color:var(--sub);margin-bottom:6px}
+select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:16px}
+.sk{display:flex;gap:8px}
+.sk input{flex:1}
+.num{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--panel);flex:none}
+.num button{width:40px;min-height:44px;font-size:20px;font-weight:700;color:var(--accent)}
+.num output{width:3em;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:6px}
+.chips button{flex:1;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-weight:600}
+.chips button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.acts{display:flex;gap:8px;margin-top:6px}
+.acts .sp{flex:1}
+.err{color:var(--danger);font-size:13px;margin:-6px 0 10px;min-height:1em}
+
+#toast{position:fixed;z-index:20;left:50%;bottom:calc(140px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
+  background:#222;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;display:flex;gap:14px;align-items:center;
   opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100% - 32px)}
-#toast.show{opacity:1;transform:translateX(-50%)}
-@media (max-width:370px){header h1{font-size:17px}.btn{padding:0 10px}.btn.pri{padding:0 14px}}
+#toast.show{opacity:1;transform:translateX(-50%);pointer-events:auto}
+#toast button{color:#7fe3d6;font-weight:700;min-height:32px}
+@media (max-width:370px){header h1{font-size:17px}.r{gap:6px;padding:0 8px;font-size:15px}.btn{padding:0 10px}}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
 </head>
@@ -87,146 +119,180 @@ header .seg[hidden]{display:none}
       <button id="modeSel" aria-pressed="false">選択</button>
     </div>
   </header>
-  <section class="pane" id="pane-search" role="tabpanel" hidden>
+
+  <section class="pane" id="pane-search" hidden>
     <div class="ph"><b>護石検索</b>準備中です</div>
   </section>
-  <section class="pane" id="pane-memo" role="tabpanel">
-  <div class="body">
-    <textarea id="ta" placeholder="決まったことをここに書き足していきます" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
-    <div id="status" class="status">保存済み</div>
-    <div id="wrap" class="wrap" hidden>
-      <div id="lines"></div>
+
+  <section class="pane edit-mode" id="pane-memo">
+    <div class="wrap">
+      <div id="rows"></div>
       <div class="rail" aria-hidden="true"><span>ここでスクロール</span></div>
-      <p id="hint" hidden>メモが空です</p>
     </div>
-    <div id="bar" class="bar" hidden>
+    <div id="editBar" class="bar">
+      <span class="cnt" id="total"></span>
+      <button id="addBtn" class="btn pri">＋ 護石を追加</button>
+    </div>
+    <div id="selBar" class="bar" hidden>
       <span class="cnt" id="cnt">行をなぞって選択</span>
       <button id="allBtn" class="btn">全選択</button>
       <button id="clrBtn" class="btn" disabled>解除</button>
       <button id="copyBtn" class="btn pri" disabled>コピー</button>
     </div>
-  </div>
   </section>
-  <section class="pane" id="pane-read" role="tabpanel" hidden>
+
+  <section class="pane" id="pane-read" hidden>
     <div class="ph"><b>護石読取</b>準備中です</div>
   </section>
+
   <nav class="tabs" role="tablist" aria-label="画面切り替え">
     <button role="tab" data-tab="search" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>護石検索</button>
     <button role="tab" data-tab="memo" aria-selected="true"><svg viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg>護石メモ</button>
     <button role="tab" data-tab="read" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8 12h8"/></svg>護石読取</button>
   </nav>
 </div>
-<div id="toast" role="status" aria-live="polite"></div>
+
+<div class="sheet" id="sheet" hidden>
+  <form class="card" id="form" autocomplete="off">
+    <h2 id="sheetTitle">護石を追加</h2>
+    <div class="f">
+      <label for="fType">レア度(護石の種類)</label>
+      <select id="fType"></select>
+    </div>
+    <div class="f">
+      <label for="fS1">スキル1</label>
+      <div class="sk">
+        <input type="text" id="fS1" list="skills" placeholder="例:痛撃" enterkeyhint="next">
+        <div class="num" data-for="v1"><button type="button" data-d="-1" aria-label="減らす">−</button><output id="v1">+1</output><button type="button" data-d="1" aria-label="増やす">＋</button></div>
+      </div>
+    </div>
+    <div class="err" id="err"></div>
+    <div class="f">
+      <label for="fS2">スキル2(なければ空欄)</label>
+      <div class="sk">
+        <input type="text" id="fS2" list="skills" placeholder="例:白疾風" enterkeyhint="done">
+        <div class="num" data-for="v2"><button type="button" data-d="-1" aria-label="減らす">−</button><output id="v2">+1</output><button type="button" data-d="1" aria-label="増やす">＋</button></div>
+      </div>
+    </div>
+    <div class="f">
+      <span class="lb">スロット</span>
+      <div class="chips" id="fSlot">
+        <button type="button" data-v="0">なし</button><button type="button" data-v="1">○</button><button type="button" data-v="2">○○</button><button type="button" data-v="3">○○○</button>
+      </div>
+    </div>
+    <div class="acts">
+      <button type="button" class="btn del" id="delBtn">削除</button>
+      <span class="sp"></span>
+      <button type="button" class="btn" id="cancelBtn">キャンセル</button>
+      <button type="submit" class="btn pri">保存</button>
+    </div>
+  </form>
+</div>
+<datalist id="skills"></datalist>
+<div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
 <script>
 {
-  const KEY = 'talisman-memo-single-v1';
-  const MODE_KEY = 'talisman-memo-mode';
+  const KEY = 'mhxx-talismans-v1';
   const $ = s => document.querySelector(s);
+  const TYPES = ['龍', '王', '女王', '城塞', '騎士', '闘士', '兵士'];
+  const SKILLS = '攻撃 達人 痛撃 斬れ味 匠 剣術 研ぎ師 抜刀会心 抜刀減気 納刀 溜め短縮 重撃 減気攻撃 本気 闘魂 底力 逆境 気力回復 体術 スタミナ 回避性能 回避距離 気配 聴覚保護 耐震 風圧 体力 回復量 回復速度 加護 防御 火耐性 水耐性 雷耐性 氷耐性 龍耐性 全耐性 火属性攻撃 水属性攻撃 雷属性攻撃 氷属性攻撃 龍属性攻撃 属性攻撃 特殊攻撃 状態耐性 毒 麻痺 睡眠 気絶 細菌学 耐暑 耐寒 装填数 装填速度 反動 精密射撃 通常弾強化 貫通弾強化 散弾強化 速射 砲術 砲弾装填 ガード性能 ガード強化 食いしん坊 茸好き 採取 高速収集 剥ぎ取り 捕獲 千里眼 広域 笛 狩技 白疾風 北辰納豆流 運気 腹減り'.split(' ');
+  $('#skills').innerHTML = SKILLS.map(s => `<option value="${s}">`).join('');
+  $('#fType').innerHTML = TYPES.map(t => `<option value="${t}">${t}の護石</option>`).join('');
 
-  let body = '';
-  try { body = localStorage.getItem(KEY) || ''; } catch (e) {}
-  let rows = [], rowEls = [], sel = null, saveTimer = 0;
-
-  function saveNow() {
-    clearTimeout(saveTimer); saveTimer = 0;
-    try { localStorage.setItem(KEY, body); $('#status').textContent = '保存済み'; }
-    catch (e) { $('#status').textContent = '保存できませんでした'; toast('保存できませんでした'); }
-  }
-  function saveSoon() {
-    $('#status').textContent = '保存中…';
-    clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 400);
+  let list = [];
+  try { const v = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(v)) list = v; } catch (e) {}
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { toast('保存できませんでした'); }
   }
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
 
-  /* ---------- モード ---------- */
-  function setMode(m) {
-    if (saveTimer) saveNow();
-    try { localStorage.setItem(MODE_KEY, m); } catch (e) {}
-    $('#modeEdit').setAttribute('aria-pressed', m === 'edit');
-    $('#modeSel').setAttribute('aria-pressed', m === 'select');
-    const edit = m === 'edit';
-    $('#ta').hidden = !edit;
-    $('#status').hidden = !edit;
-    $('#wrap').hidden = edit;
-    $('#bar').hidden = edit;
-    $('#ta').blur();
-    if (!edit) renderLines();
-  }
-  $('#ta').addEventListener('input', () => { body = $('#ta').value; saveSoon(); });
+  const sgn = v => (v > 0 ? '+' : '') + v;
+  const slotTxt = n => n ? '○'.repeat(n) : '';
+  const lineOf = t => [t.type + 'の護石', t.s1 + sgn(t.v1), t.s2 ? t.s2 + sgn(t.v2) : '', t.slot ? 'スロ' + slotTxt(t.slot) : 'スロなし'].filter(Boolean).join(' ');
 
-  /* ---------- 選択モード ---------- */
-  function renderLines() {
-    const box = $('#lines');
+  /* ---------- 表 ---------- */
+  let mode = 'edit', rowEls = [], sel = null;
+  function render() {
+    const box = $('#rows');
     box.textContent = '';
-    rows = body ? body.split('\n') : [];
-    rowEls = rows.map((txt, i) => {
-      const d = document.createElement('div'); d.className = 'line'; d.dataset.i = i;
-      const n = document.createElement('span'); n.className = 'n'; n.textContent = i + 1;
-      const x = document.createElement('span'); x.className = 'x'; x.textContent = txt || ' ';
-      d.append(n, x); box.append(d); return d;
+    const head = document.createElement('div'); head.className = 'r head';
+    for (const h of ['種類', 'スキル1', 'スキル2', 'スロ']) { const c = document.createElement('span'); c.textContent = h; head.append(c); }
+    box.append(head);
+    rowEls = list.map((t, i) => {
+      const r = document.createElement('div'); r.className = 'r item'; r.dataset.i = i;
+      const k = document.createElement('span'); k.className = 'k'; k.textContent = t.type;
+      const sk = (name, v) => {
+        const c = document.createElement('span'); c.className = 's';
+        if (!name) { c.classList.add('none'); c.textContent = '―'; return c; }
+        c.append(name); const b = document.createElement('i'); b.textContent = sgn(v); if (v < 0) b.className = 'neg'; c.append(b); return c;
+      };
+      const sl = document.createElement('span'); sl.className = 'sl' + (t.slot ? '' : ' none'); sl.textContent = t.slot ? slotTxt(t.slot) : '―';
+      r.append(k, sk(t.s1, t.v1), sk(t.s2, t.v2), sl);
+      box.append(r); return r;
     });
-    $('#hint').hidden = rows.length > 0;
+    if (!list.length) { const p = document.createElement('p'); p.id = 'emptyMsg'; p.textContent = '護石はまだ登録されていません。下の「護石を追加」から登録できます。'; box.append(p); }
+    $('#total').textContent = list.length ? `${list.length}個` : '';
     sel = null; paint();
   }
   function paint() {
     const lo = sel ? Math.min(sel.a, sel.b) : -1, hi = sel ? Math.max(sel.a, sel.b) : -2;
     for (let i = 0; i < rowEls.length; i++) rowEls[i].classList.toggle('on', i >= lo && i <= hi);
-    const n = sel ? hi - lo + 1 : 0;
-    const cnt = $('#cnt');
-    if (n) { cnt.textContent = ''; const b = document.createElement('b'); b.textContent = n; cnt.append(b, ' 行を選択'); }
+    const n = sel ? hi - lo + 1 : 0, cnt = $('#cnt');
+    if (n) { cnt.textContent = ''; const b = document.createElement('b'); b.textContent = n; cnt.append(b, ' 個を選択'); }
     else cnt.textContent = '行をなぞって選択';
-    $('#copyBtn').disabled = !n;
-    $('#clrBtn').disabled = !n;
-    $('#allBtn').disabled = !rows.length;
+    $('#copyBtn').disabled = !n; $('#clrBtn').disabled = !n; $('#allBtn').disabled = !list.length;
+  }
+  function setMode(m) {
+    mode = m;
+    $('#modeEdit').setAttribute('aria-pressed', m === 'edit');
+    $('#modeSel').setAttribute('aria-pressed', m === 'select');
+    const p = $('#pane-memo');
+    p.classList.toggle('edit-mode', m === 'edit'); p.classList.toggle('sel-mode', m === 'select');
+    $('#editBar').hidden = m !== 'edit'; $('#selBar').hidden = m !== 'select';
+    sel = null; paint();
+    try { localStorage.setItem('mhxx-mode', m); } catch (e) {}
   }
 
-  const box = $('#lines');
+  /* ---------- なぞって選択 ---------- */
+  const box = $('#rows');
   let dragging = false, py = 0, raf = 0, pid = null;
-
   function idxAt(y) {
     if (!rowEls.length) return -1;
     const r = box.getBoundingClientRect();
-    const cy = Math.min(Math.max(y, r.top + 1), r.bottom - 1);
+    const cy = Math.min(Math.max(y, r.top + 36), r.bottom - 1);
     const el = document.elementFromPoint(r.left + 24, cy);
-    const ln = el && el.closest && el.closest('.line');
-    if (ln && box.contains(ln)) return +ln.dataset.i;
-    const first = rowEls[0].getBoundingClientRect(), last = rowEls[rowEls.length - 1].getBoundingClientRect();
-    if (cy < first.top) return 0;
-    if (cy > last.bottom) return rowEls.length - 1;
+    const row = el && el.closest && el.closest('.r.item');
+    if (row && box.contains(row)) return +row.dataset.i;
+    const f = rowEls[0].getBoundingClientRect(), l = rowEls[rowEls.length - 1].getBoundingClientRect();
+    if (cy < f.top) return 0;
+    if (cy > l.bottom) return rowEls.length - 1;
     return sel ? sel.b : 0;
   }
   function tick() {
     if (!dragging) return;
-    const r = box.getBoundingClientRect();
-    const edge = Math.min(80, r.height / 4);
+    const r = box.getBoundingClientRect(), top = r.top + 34, edge = Math.min(80, r.height / 4);
     let v = 0;
-    if (py < r.top + edge) v = -(r.top + edge - py);
-    else if (py > r.bottom - edge) v = py - (r.bottom - edge);
+    if (py < top + edge) v = -(top + edge - py); else if (py > r.bottom - edge) v = py - (r.bottom - edge);
     if (v) {
       box.scrollTop += Math.sign(v) * Math.min(28, 3 + Math.abs(v) / 3);
-      const i = idxAt(py);
-      if (i >= 0 && sel && i !== sel.b) { sel.b = i; paint(); }
+      const i = idxAt(py); if (i >= 0 && sel && i !== sel.b) { sel.b = i; paint(); }
     }
     raf = requestAnimationFrame(tick);
   }
   box.addEventListener('pointerdown', e => {
-    if (e.button > 0) return;
-    const ln = e.target.closest('.line');
-    if (!ln) return;                 // 右端のレールは普通にスクロール
+    if (mode !== 'select' || e.button > 0) return;
+    const row = e.target.closest('.r.item'); if (!row) return;
     e.preventDefault();
     dragging = true; pid = e.pointerId; py = e.clientY;
-    const i = +ln.dataset.i;
-    sel = { a: i, b: i }; paint();
+    const i = +row.dataset.i; sel = { a: i, b: i }; paint();
     try { box.setPointerCapture(pid); } catch (er) {}
     cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
   });
   box.addEventListener('pointermove', e => {
     if (!dragging || e.pointerId !== pid) return;
-    e.preventDefault();
-    py = e.clientY;
-    const i = idxAt(py);
-    if (i >= 0 && i !== sel.b) { sel.b = i; paint(); }
+    e.preventDefault(); py = e.clientY;
+    const i = idxAt(py); if (i >= 0 && i !== sel.b) { sel.b = i; paint(); }
   });
   function endDrag(e) {
     if (!dragging || (e && e.pointerId !== pid)) return;
@@ -236,14 +302,18 @@ header .seg[hidden]{display:none}
   }
   box.addEventListener('pointerup', endDrag);
   box.addEventListener('pointercancel', endDrag);
-  box.addEventListener('contextmenu', e => e.preventDefault());
+  box.addEventListener('contextmenu', e => { if (mode === 'select') e.preventDefault(); });
+  box.addEventListener('click', e => {
+    if (mode !== 'edit') return;
+    const row = e.target.closest('.r.item'); if (row) openSheet(+row.dataset.i);
+  });
 
-  $('#allBtn').addEventListener('click', () => { if (rows.length) { sel = { a: 0, b: rows.length - 1 }; paint(); } });
+  $('#allBtn').addEventListener('click', () => { if (list.length) { sel = { a: 0, b: list.length - 1 }; paint(); } });
   $('#clrBtn').addEventListener('click', () => { sel = null; paint(); });
   $('#copyBtn').addEventListener('click', async () => {
     if (!sel) return;
     const lo = Math.min(sel.a, sel.b), hi = Math.max(sel.a, sel.b);
-    const text = rows.slice(lo, hi + 1).join('\n');
+    const text = list.slice(lo, hi + 1).map(lineOf).join('\n');
     let ok = false;
     try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {}
     if (!ok) {
@@ -253,37 +323,77 @@ header .seg[hidden]{display:none}
       try { ok = document.execCommand('copy'); } catch (e) {}
       t.remove();
     }
-    toast(ok ? `${hi - lo + 1}行をコピーしました` : 'コピーできませんでした');
+    toast(ok ? `${hi - lo + 1}個をコピーしました` : 'コピーできませんでした');
   });
 
-  const TAB_KEY = 'talisman-memo-tab';
+  /* ---------- 登録・編集 ---------- */
+  let editing = -1, slot = 0;
+  const val = { v1: 1, v2: 1 };
+  function showVal(k) { $('#' + k).textContent = sgn(val[k]); }
+  function setSlot(n) { slot = n; for (const b of $('#fSlot').children) b.setAttribute('aria-pressed', +b.dataset.v === n); }
+  function openSheet(i) {
+    editing = i;
+    const t = i >= 0 ? list[i] : { type: list.length ? list[list.length - 1].type : '龍', s1: '', v1: 1, s2: '', v2: 1, slot: 0 };
+    $('#sheetTitle').textContent = i >= 0 ? '護石を編集' : '護石を追加';
+    $('#fType').value = t.type; $('#fS1').value = t.s1; $('#fS2').value = t.s2;
+    val.v1 = t.v1; val.v2 = t.v2 || 1; showVal('v1'); showVal('v2'); setSlot(t.slot);
+    $('#delBtn').hidden = i < 0; $('#err').textContent = '';
+    $('#sheet').hidden = false;
+  }
+  function closeSheet() { $('#sheet').hidden = true; editing = -1; if (document.activeElement) document.activeElement.blur(); }
+  for (const n of document.querySelectorAll('.num')) n.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const k = n.dataset.for, d = +b.dataset.d;
+    let v = val[k] + d;
+    if (v === 0) v += d;
+    val[k] = Math.max(-10, Math.min(20, v)); showVal(k);
+  });
+  $('#fSlot').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSlot(+b.dataset.v); });
+  $('#form').addEventListener('submit', e => {
+    e.preventDefault();
+    const s1 = $('#fS1').value.trim(), s2 = $('#fS2').value.trim();
+    if (!s1) { $('#err').textContent = 'スキル1を入力してください'; $('#fS1').focus(); return; }
+    const t = { type: $('#fType').value, s1, v1: val.v1, s2, v2: s2 ? val.v2 : 0, slot };
+    const added = editing < 0;
+    if (added) list.push(t); else list[editing] = t;
+    save(); closeSheet(); render();
+    if (added) box.scrollTop = box.scrollHeight;
+    toast(added ? '登録しました' : '更新しました');
+  });
+  $('#cancelBtn').addEventListener('click', closeSheet);
+  $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+  $('#delBtn').addEventListener('click', () => {
+    if (editing < 0) return;
+    const i = editing, gone = list[i];
+    list.splice(i, 1); save(); closeSheet(); render();
+    toast('削除しました', '元に戻す', () => { list.splice(Math.min(i, list.length), 0, gone); save(); render(); });
+  });
+  $('#addBtn').addEventListener('click', () => openSheet(-1));
+
+  /* ---------- タブ・その他 ---------- */
   function setTab(t) {
-    if (saveTimer) saveNow();
     for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', b.dataset.tab === t);
     for (const k of ['search', 'memo', 'read']) $('#pane-' + k).hidden = k !== t;
     $('#seg').hidden = t !== 'memo';
-    try { localStorage.setItem(TAB_KEY, t); } catch (e) {}
+    try { localStorage.setItem('mhxx-tab', t); } catch (e) {}
   }
   for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => setTab(b.dataset.tab));
-
   $('#modeEdit').addEventListener('click', () => setMode('edit'));
   $('#modeSel').addEventListener('click', () => setMode('select'));
 
   let toastTimer = 0;
-  function toast(msg) {
-    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+  function toast(msg, act, fn) {
+    $('#toastMsg').textContent = msg;
+    const b = $('#toastAct'); b.hidden = !act; b.textContent = act || '';
+    b.onclick = act ? () => { fn(); $('#toast').classList.remove('show'); } : null;
+    $('#toast').classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').classList.remove('show'), act ? 6000 : 2000);
   }
 
-  document.addEventListener('visibilitychange', () => { if (document.hidden && saveTimer) saveNow(); });
-  window.addEventListener('pagehide', () => { if (saveTimer) saveNow(); });
-
-  $('#ta').value = body;
-  let m = 'edit';
-  try { m = localStorage.getItem(MODE_KEY) || 'edit'; } catch (e) {}
-  setMode(m === 'select' && body ? 'select' : 'edit');
-  let t0 = 'memo';
-  try { t0 = localStorage.getItem(TAB_KEY) || 'memo'; } catch (e) {}
+  render();
+  let m0 = 'edit', t0 = 'memo';
+  try { m0 = localStorage.getItem('mhxx-mode') || 'edit'; t0 = localStorage.getItem('mhxx-tab') || 'memo'; } catch (e) {}
+  setMode(m0 === 'select' ? 'select' : 'edit');
   setTab(['search', 'memo', 'read'].includes(t0) ? t0 : 'memo');
 }
 </script>
