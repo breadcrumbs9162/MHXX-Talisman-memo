@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="護石メモ">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16181c" media="(prefers-color-scheme: dark)">
+<title>護石メモ</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#f6f4ef;--panel:#ffffff;--ink:#1d1f23;--sub:#6b6f76;--line:#e4e1d9;
+  --accent:#0f8a7e;--accent-ink:#ffffff;--sel:#bfeae4;--sel-edge:#0f8a7e;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#16181c;--panel:#1f2227;--ink:#eceae4;--sub:#9a9ea6;--line:#2e3238;
+    --accent:#3cc4b5;--accent-ink:#0d1413;--sel:#1d4a45;--sel-edge:#3cc4b5}
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
+  overflow:hidden;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{position:fixed;inset:0;display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+header{display:flex;align-items:center;gap:12px;padding:10px 14px 0}
+header h1{margin:0;font-size:22px;font-weight:700;flex:none}
+.seg{display:flex;flex:1;padding:3px;background:var(--line);border-radius:12px}
+.seg button{flex:1;min-height:40px;border-radius:9px;font-size:16px;font-weight:600;color:var(--sub)}
+.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.body{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:10px;border-top:1px solid var(--line)}
+#ta{flex:1;min-height:0;width:100%;border:0;resize:none;padding:12px 16px 40px;background:var(--panel);color:var(--ink);
+  font-size:16px;line-height:1.7;font-family:inherit;outline:none}
+#ta[hidden]{display:none}
+.wrap{flex:1;min-height:0;position:relative;display:flex}
+.wrap[hidden]{display:none}
+#lines{flex:1;min-height:0;overflow-y:auto;background:var(--panel);padding:8px 52px 24px 0;
+  touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:contain}
+.line{display:flex;gap:10px;padding:4px 10px 4px 0;min-height:34px;align-items:baseline;
+  touch-action:none;border-left:4px solid transparent;line-height:1.6}
+.line .n{flex:none;width:2.6em;text-align:right;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+.line .x{flex:1;overflow-wrap:anywhere;white-space:pre-wrap}
+.line.on{background:var(--sel);border-left-color:var(--sel-edge)}
+.rail{position:absolute;top:0;right:0;bottom:0;width:48px;pointer-events:none;
+  display:flex;align-items:center;justify-content:center;border-left:1px dashed var(--line)}
+.rail span{writing-mode:vertical-rl;font-size:12px;color:var(--sub);letter-spacing:.2em}
+#hint{position:absolute;left:0;right:48px;top:40%;margin:0;text-align:center;color:var(--sub);pointer-events:none;padding:0 16px}
+.bar{display:flex;align-items:center;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--line);background:var(--bg)}
+.bar[hidden]{display:none}
+.bar .cnt{flex:1;font-size:15px;color:var(--sub);white-space:nowrap}
+.bar .cnt b{color:var(--ink);font-size:18px}
+.btn{min-height:44px;padding:0 14px;border-radius:12px;font-size:16px;font-weight:600;border:1px solid var(--line);background:var(--panel)}
+.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);padding:0 20px}
+.btn:disabled{opacity:.4}
+.status{font-size:12px;color:var(--sub);padding:4px 16px calc(6px + env(safe-area-inset-bottom));text-align:right;background:var(--panel)}
+.status[hidden]{display:none}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
+  background:#222;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100% - 32px)}
+#toast.show{opacity:1;transform:translateX(-50%)}
+@media (max-width:360px){header h1{font-size:18px}.btn{padding:0 10px}.btn.pri{padding:0 14px}}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>護石メモ</h1>
+    <div class="seg" role="group" aria-label="モード">
+      <button id="modeEdit" aria-pressed="true">編集</button>
+      <button id="modeSel" aria-pressed="false">選択</button>
+    </div>
+  </header>
+  <div class="body">
+    <textarea id="ta" placeholder="決まったことをここに書き足していきます" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+    <div id="status" class="status">保存済み</div>
+    <div id="wrap" class="wrap" hidden>
+      <div id="lines"></div>
+      <div class="rail" aria-hidden="true"><span>ここでスクロール</span></div>
+      <p id="hint" hidden>メモが空です</p>
+    </div>
+    <div id="bar" class="bar" hidden>
+      <span class="cnt" id="cnt">行をなぞって選択</span>
+      <button id="allBtn" class="btn">全選択</button>
+      <button id="clrBtn" class="btn" disabled>解除</button>
+      <button id="copyBtn" class="btn pri" disabled>コピー</button>
+    </div>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+  const KEY = 'talisman-memo-single-v1';
+  const MODE_KEY = 'talisman-memo-mode';
+  const $ = s => document.querySelector(s);
+
+  let body = '';
+  try { body = localStorage.getItem(KEY) || ''; } catch (e) {}
+  let rows = [], rowEls = [], sel = null, saveTimer = 0;
+
+  function saveNow() {
+    clearTimeout(saveTimer); saveTimer = 0;
+    try { localStorage.setItem(KEY, body); $('#status').textContent = '保存済み'; }
+    catch (e) { $('#status').textContent = '保存できませんでした'; toast('保存できませんでした'); }
+  }
+  function saveSoon() {
+    $('#status').textContent = '保存中…';
+    clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 400);
+  }
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+
+  /* ---------- モード ---------- */
+  function setMode(m) {
+    if (saveTimer) saveNow();
+    try { localStorage.setItem(MODE_KEY, m); } catch (e) {}
+    $('#modeEdit').setAttribute('aria-pressed', m === 'edit');
+    $('#modeSel').setAttribute('aria-pressed', m === 'select');
+    const edit = m === 'edit';
+    $('#ta').hidden = !edit;
+    $('#status').hidden = !edit;
+    $('#wrap').hidden = edit;
+    $('#bar').hidden = edit;
+    $('#ta').blur();
+    if (!edit) renderLines();
+  }
+  $('#ta').addEventListener('input', () => { body = $('#ta').value; saveSoon(); });
+
+  /* ---------- 選択モード ---------- */
+  function renderLines() {
+    const box = $('#lines');
+    box.textContent = '';
+    rows = body ? body.split('\n') : [];
+    rowEls = rows.map((txt, i) => {
+      const d = document.createElement('div'); d.className = 'line'; d.dataset.i = i;
+      const n = document.createElement('span'); n.className = 'n'; n.textContent = i + 1;
+      const x = document.createElement('span'); x.className = 'x'; x.textContent = txt || ' ';
+      d.append(n, x); box.append(d); return d;
+    });
+    $('#hint').hidden = rows.length > 0;
+    sel = null; paint();
+  }
+  function paint() {
+    const lo = sel ? Math.min(sel.a, sel.b) : -1, hi = sel ? Math.max(sel.a, sel.b) : -2;
+    for (let i = 0; i < rowEls.length; i++) rowEls[i].classList.toggle('on', i >= lo && i <= hi);
+    const n = sel ? hi - lo + 1 : 0;
+    const cnt = $('#cnt');
+    if (n) { cnt.textContent = ''; const b = document.createElement('b'); b.textContent = n; cnt.append(b, ' 行を選択'); }
+    else cnt.textContent = '行をなぞって選択';
+    $('#copyBtn').disabled = !n;
+    $('#clrBtn').disabled = !n;
+    $('#allBtn').disabled = !rows.length;
+  }
+
+  const box = $('#lines');
+  let dragging = false, py = 0, raf = 0, pid = null;
+
+  function idxAt(y) {
+    if (!rowEls.length) return -1;
+    const r = box.getBoundingClientRect();
+    const cy = Math.min(Math.max(y, r.top + 1), r.bottom - 1);
+    const el = document.elementFromPoint(r.left + 24, cy);
+    const ln = el && el.closest && el.closest('.line');
+    if (ln && box.contains(ln)) return +ln.dataset.i;
+    const first = rowEls[0].getBoundingClientRect(), last = rowEls[rowEls.length - 1].getBoundingClientRect();
+    if (cy < first.top) return 0;
+    if (cy > last.bottom) return rowEls.length - 1;
+    return sel ? sel.b : 0;
+  }
+  function tick() {
+    if (!dragging) return;
+    const r = box.getBoundingClientRect();
+    const edge = Math.min(80, r.height / 4);
+    let v = 0;
+    if (py < r.top + edge) v = -(r.top + edge - py);
+    else if (py > r.bottom - edge) v = py - (r.bottom - edge);
+    if (v) {
+      box.scrollTop += Math.sign(v) * Math.min(28, 3 + Math.abs(v) / 3);
+      const i = idxAt(py);
+      if (i >= 0 && sel && i !== sel.b) { sel.b = i; paint(); }
+    }
+    raf = requestAnimationFrame(tick);
+  }
+  box.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    const ln = e.target.closest('.line');
+    if (!ln) return;                 // 右端のレールは普通にスクロール
+    e.preventDefault();
+    dragging = true; pid = e.pointerId; py = e.clientY;
+    const i = +ln.dataset.i;
+    sel = { a: i, b: i }; paint();
+    try { box.setPointerCapture(pid); } catch (er) {}
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+  });
+  box.addEventListener('pointermove', e => {
+    if (!dragging || e.pointerId !== pid) return;
+    e.preventDefault();
+    py = e.clientY;
+    const i = idxAt(py);
+    if (i >= 0 && i !== sel.b) { sel.b = i; paint(); }
+  });
+  function endDrag(e) {
+    if (!dragging || (e && e.pointerId !== pid)) return;
+    dragging = false; cancelAnimationFrame(raf);
+    try { box.releasePointerCapture(pid); } catch (er) {}
+    pid = null;
+  }
+  box.addEventListener('pointerup', endDrag);
+  box.addEventListener('pointercancel', endDrag);
+  box.addEventListener('contextmenu', e => e.preventDefault());
+
+  $('#allBtn').addEventListener('click', () => { if (rows.length) { sel = { a: 0, b: rows.length - 1 }; paint(); } });
+  $('#clrBtn').addEventListener('click', () => { sel = null; paint(); });
+  $('#copyBtn').addEventListener('click', async () => {
+    if (!sel) return;
+    const lo = Math.min(sel.a, sel.b), hi = Math.max(sel.a, sel.b);
+    const text = rows.slice(lo, hi + 1).join('\n');
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {}
+    if (!ok) {
+      const t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', '');
+      t.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+      document.body.append(t); t.select(); t.setSelectionRange(0, text.length);
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      t.remove();
+    }
+    toast(ok ? `${hi - lo + 1}行をコピーしました` : 'コピーできませんでした');
+  });
+
+  $('#modeEdit').addEventListener('click', () => setMode('edit'));
+  $('#modeSel').addEventListener('click', () => setMode('select'));
+
+  let toastTimer = 0;
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+  }
+
+  document.addEventListener('visibilitychange', () => { if (document.hidden && saveTimer) saveNow(); });
+  window.addEventListener('pagehide', () => { if (saveTimer) saveNow(); });
+
+  $('#ta').value = body;
+  let m = 'edit';
+  try { m = localStorage.getItem(MODE_KEY) || 'edit'; } catch (e) {}
+  setMode(m === 'select' && body ? 'select' : 'edit');
+}
+</script>
+</body>
+</html>
