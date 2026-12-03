@@ -46,7 +46,7 @@ header h1{margin:0;font-size:20px;font-weight:700;flex:none;white-space:nowrap}
 #rows{flex:1;min-height:0;overflow-y:auto;background:var(--panel);padding-bottom:24px;overscroll-behavior:contain;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .sel-mode #rows{padding-right:48px}
-.r{display:grid;grid-template-columns:3.2rem minmax(0,1fr) minmax(0,1fr) 3.4rem;gap:8px;align-items:center;
+.r{display:grid;grid-template-columns:3.2rem minmax(0,1fr) minmax(0,1fr) 3.6rem;gap:8px;align-items:center;
   padding:0 12px;min-height:46px;border-bottom:1px solid var(--line);border-left:4px solid transparent}
 .r.head{position:sticky;top:0;z-index:1;min-height:34px;background:var(--bg);font-size:12px;color:var(--sub);font-weight:600}
 .r .k{font-weight:700;white-space:nowrap}
@@ -73,7 +73,11 @@ header h1{margin:0;font-size:20px;font-weight:700;flex:none;white-space:nowrap}
 .sform select{width:auto;flex:none;padding:8px 10px}
 .sform .row .tp{flex:1}
 .sform .chips button{min-height:40px;font-size:15px}
-.sform .lbl{flex:none;font-size:13px;font-weight:600;color:var(--sub);width:3.4em}
+.sform .lbl{flex:none;font-size:13px;font-weight:600;color:var(--sub);width:4.4rem}
+.sform .grid{display:grid;grid-template-columns:4.4rem minmax(0,1fr) 7.6rem;gap:6px 8px;align-items:center;margin-bottom:8px}
+.sform .grid .lbl{width:auto}
+.sform .grid select{width:100%}
+.sform .ch{font-size:12px;color:var(--sub);font-weight:600;padding-left:2px}
 #sRows{flex:1;min-height:0;overflow-y:auto;background:var(--panel);padding-bottom:24px}
 
 .bar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--bg)}
@@ -133,10 +137,13 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
 
   <section class="pane" id="pane-search" hidden>
     <form class="sform" id="sForm" autocomplete="off">
-      <div class="row"><span class="lbl">スキル</span><input type="text" id="qS1" list="skills" enterkeyhint="search"><select id="qV1" aria-label="スキルの下限"></select></div>
-      <div class="row"><span class="lbl">スキル</span><input type="text" id="qS2" list="skills" enterkeyhint="search"><select id="qV2" aria-label="2つ目のスキルの下限"></select></div>
+      <div class="grid">
+        <span></span><span class="ch">スキル名</span><span class="ch">スキルポイント</span>
+        <label class="lbl" for="qS1">スキル1</label><input type="text" id="qS1" list="skills" enterkeyhint="search"><select id="qV1" aria-label="スキル1のスキルポイント"></select>
+        <label class="lbl" for="qS2">スキル2</label><input type="text" id="qS2" list="skills" enterkeyhint="search"><select id="qV2" aria-label="スキル2のスキルポイント"></select>
+      </div>
       <div class="row"><span class="lbl">種類</span><select id="qType" class="tp" aria-label="護石の種類"></select></div>
-      <div class="row"><span class="lbl">スロ</span><div class="chips" id="qSlot" style="flex:1">
+      <div class="row"><span class="lbl">スロット</span><div class="chips" id="qSlot" style="flex:1">
         <button type="button" data-v="0" aria-pressed="true">全て</button><button type="button" data-v="1">1以上</button><button type="button" data-v="2">2以上</button><button type="button" data-v="3">3</button>
       </div></div>
     </form>
@@ -247,7 +254,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   /* ---------- 表 ---------- */
   function headRow() {
     const head = document.createElement('div'); head.className = 'r head';
-    for (const h of ['種類', 'スキル1', 'スキル2', 'スロ']) { const c = document.createElement('span'); c.textContent = h; head.append(c); }
+    for (const h of ['種類', 'スキル1', 'スキル2', 'スロット']) { const c = document.createElement('span'); c.textContent = h; head.append(c); }
     return head;
   }
   function emptyP(msg) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = msg; return p; }
