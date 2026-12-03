@@ -32,10 +32,6 @@ button{background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:trans
   padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 header{display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:62px;border-bottom:1px solid var(--line)}
 header h1{margin:0;font-size:20px;font-weight:700;flex:none;white-space:nowrap}
-.seg{display:flex;flex:1;padding:3px;background:var(--line);border-radius:12px}
-.seg[hidden]{display:none}
-.seg button{flex:1;min-height:40px;border-radius:9px;font-size:16px;font-weight:600;color:var(--sub)}
-.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .pane{flex:1;min-height:0;display:flex;flex-direction:column}
 .pane[hidden]{display:none}
 .ph{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--sub);background:var(--panel);padding:24px;text-align:center}
@@ -45,7 +41,6 @@ header h1{margin:0;font-size:20px;font-weight:700;flex:none;white-space:nowrap}
 .wrap{flex:1;min-height:0;position:relative;display:flex}
 #rows{flex:1;min-height:0;overflow-y:auto;background:var(--panel);padding-bottom:24px;overscroll-behavior:contain;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.sel-mode #rows{padding-right:48px}
 .r{display:grid;grid-template-columns:3.2rem minmax(0,1fr) minmax(0,1fr) 3.6rem;gap:8px;align-items:center;
   padding:0 12px;min-height:46px;border-bottom:1px solid var(--line);border-left:4px solid transparent}
 .r.head{position:sticky;top:0;z-index:1;min-height:34px;background:var(--bg);font-size:12px;color:var(--sub);font-weight:600}
@@ -57,12 +52,6 @@ header h1{margin:0;font-size:20px;font-weight:700;flex:none;white-space:nowrap}
 .r .none{color:var(--sub)}
 .r.item{cursor:pointer}
 .edit-mode .r.item:active{background:var(--line)}
-.sel-mode .r.item{touch-action:none}
-.r.on{background:var(--sel);border-left-color:var(--sel-edge)}
-.rail{position:absolute;top:34px;right:0;bottom:0;width:48px;pointer-events:none;display:none;
-  align-items:center;justify-content:center;border-left:1px dashed var(--line)}
-.sel-mode .rail{display:flex}
-.rail span{writing-mode:vertical-rl;font-size:12px;color:var(--sub);letter-spacing:.2em}
 .empty{padding:48px 24px;margin:0;text-align:center;color:var(--sub)}
 .empty .btn{display:block;margin:16px auto 0}
 .r .s.hit{font-weight:700}
@@ -131,7 +120,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   background:#222;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;display:flex;gap:14px;align-items:center;
   opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100% - 32px)}
 #toast.show{opacity:1;transform:translateX(-50%);pointer-events:auto}
-#toast button{color:#7fe3d6;font-weight:700;min-height:32px}
+#toast button{color:#7fe3d6;font-weight:700;min-height:32px;white-space:nowrap;flex:none}
 @media (max-width:370px){header h1{font-size:17px}.r{gap:6px;padding:0 8px;font-size:15px}.btn{padding:0 10px}}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
@@ -140,10 +129,6 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
 <div class="app">
   <header>
     <h1>MHXX護石メモ</h1>
-    <div class="seg" id="seg" role="group" aria-label="モード">
-      <button id="modeEdit" aria-pressed="true">編集</button>
-      <button id="modeSel" aria-pressed="false">選択</button>
-    </div>
   </header>
 
   <section class="pane" id="pane-search" hidden>
@@ -171,16 +156,9 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     </div>
     <div class="wrap">
       <div id="rows"></div>
-      <div class="rail" aria-hidden="true"><span>ここでスクロール</span></div>
     </div>
     <div id="editBar" class="bar">
       <button id="addBtn" class="btn pri" style="flex:1">＋ 護石を追加</button>
-    </div>
-    <div id="selBar" class="bar" hidden>
-      <span class="cnt" id="cnt">行をなぞって選択</span>
-      <button id="allBtn" class="btn">全選択</button>
-      <button id="clrBtn" class="btn" disabled>解除</button>
-      <button id="copyBtn" class="btn pri" disabled>コピー</button>
     </div>
   </section>
 
@@ -237,7 +215,6 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     <div class="menu">
       <button class="btn" id="mBackup">バックアップ(書き出し)<small>登録した護石をテキストにしてコピー</small></button>
       <button class="btn" id="mRestore">復元(読み込み)<small>バックアップやコピーしたテキストから登録</small></button>
-      <button class="btn del" id="mDelSel" hidden></button>
       <button class="btn del" id="mDelAll">すべて削除<small>直後なら元に戻せます</small></button>
       <button class="btn" data-close style="text-align:center">閉じる</button>
     </div>
@@ -286,7 +263,6 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
 
   const sgn = v => (v > 0 ? '+' : '') + v;
-  const lineOf = t => [t.type + 'の護石', t.s1 + sgn(t.v1), t.s2 ? t.s2 + sgn(t.v2) : '', 'スロ' + t.slot].filter(Boolean).join(' ');
 
   /* ---------- 表 ---------- */
   function headRow() {
@@ -307,7 +283,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     r.append(k, sk(t.s1, t.v1, hits && hits[0]), sk(t.s2, t.v2, hits && hits[1]), sl);
     return r;
   }
-  let mode = 'edit', rowEls = [], sel = null, view = [], sortKey = 'added';
+  let view = [], sortKey = 'added';
   try { sortKey = localStorage.getItem('mhxx-sort') || 'added'; } catch (e) {}
   function render() {
     const box = $('#rows');
@@ -317,7 +293,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     view = list.map((_, i) => i);
     if (sortKey === 'type') view.sort((a, b) => rank(list[a]) - rank(list[b]) || list[b].slot - list[a].slot || a - b);
     else if (sortKey === 'slot') view.sort((a, b) => list[b].slot - list[a].slot || rank(list[a]) - rank(list[b]) || a - b);
-    rowEls = view.map((i, pos) => { const r = makeRow(list[i], i); r.dataset.p = pos; box.append(r); return r; });
+    for (const i of view) box.append(makeRow(list[i], i));
     if (!list.length) {
       const p = emptyP('護石はまだ登録されていません。下の「護石を追加」から登録できます。');
       const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'サンプルデータを入れて試す';
@@ -326,101 +302,14 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     }
     runSearch();
     $('#total').textContent = list.length ? `${list.length}個` : '';
-    sel = null; paint();
   }
-  function paint() {
-    const lo = sel ? Math.min(sel.a, sel.b) : -1, hi = sel ? Math.max(sel.a, sel.b) : -2;
-    for (let i = 0; i < rowEls.length; i++) rowEls[i].classList.toggle('on', i >= lo && i <= hi);
-    const n = sel ? hi - lo + 1 : 0, cnt = $('#cnt');
-    if (n) { cnt.textContent = ''; const b = document.createElement('b'); b.textContent = n; cnt.append(b, ' 個を選択'); }
-    else cnt.textContent = '行をなぞって選択';
-    $('#copyBtn').disabled = !n; $('#clrBtn').disabled = !n; $('#allBtn').disabled = !list.length;
-  }
-  function setMode(m) {
-    mode = m;
-    $('#modeEdit').setAttribute('aria-pressed', m === 'edit');
-    $('#modeSel').setAttribute('aria-pressed', m === 'select');
-    const p = $('#pane-memo');
-    p.classList.toggle('edit-mode', m === 'edit'); p.classList.toggle('sel-mode', m === 'select');
-    $('#editBar').hidden = m !== 'edit'; $('#selBar').hidden = m !== 'select';
-    sel = null; paint();
-    try { localStorage.setItem('mhxx-mode', m); } catch (e) {}
-  }
-
-  /* ---------- なぞって選択 ---------- */
   const box = $('#rows');
-  let dragging = false, py = 0, raf = 0, pid = null;
-  function idxAt(y) {
-    if (!rowEls.length) return -1;
-    const r = box.getBoundingClientRect();
-    const cy = Math.min(Math.max(y, r.top + 36), r.bottom - 1);
-    const el = document.elementFromPoint(r.left + 24, cy);
-    const row = el && el.closest && el.closest('.r.item');
-    if (row && box.contains(row)) return +row.dataset.p;
-    const f = rowEls[0].getBoundingClientRect(), l = rowEls[rowEls.length - 1].getBoundingClientRect();
-    if (cy < f.top) return 0;
-    if (cy > l.bottom) return rowEls.length - 1;
-    return sel ? sel.b : 0;
-  }
-  function tick() {
-    if (!dragging) return;
-    const r = box.getBoundingClientRect(), top = r.top + 34, edge = Math.min(80, r.height / 4);
-    let v = 0;
-    if (py < top + edge) v = -(top + edge - py); else if (py > r.bottom - edge) v = py - (r.bottom - edge);
-    if (v) {
-      box.scrollTop += Math.sign(v) * Math.min(28, 3 + Math.abs(v) / 3);
-      const i = idxAt(py); if (i >= 0 && sel && i !== sel.b) { sel.b = i; paint(); }
-    }
-    raf = requestAnimationFrame(tick);
-  }
-  box.addEventListener('pointerdown', e => {
-    if (mode !== 'select' || e.button > 0) return;
-    const row = e.target.closest('.r.item'); if (!row) return;
-    e.preventDefault();
-    dragging = true; pid = e.pointerId; py = e.clientY;
-    const i = +row.dataset.p; sel = { a: i, b: i }; paint();
-    try { box.setPointerCapture(pid); } catch (er) {}
-    cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
-  });
-  box.addEventListener('pointermove', e => {
-    if (!dragging || e.pointerId !== pid) return;
-    e.preventDefault(); py = e.clientY;
-    const i = idxAt(py); if (i >= 0 && i !== sel.b) { sel.b = i; paint(); }
-  });
-  function endDrag(e) {
-    if (!dragging || (e && e.pointerId !== pid)) return;
-    dragging = false; cancelAnimationFrame(raf);
-    try { box.releasePointerCapture(pid); } catch (er) {}
-    pid = null;
-  }
-  box.addEventListener('pointerup', endDrag);
-  box.addEventListener('pointercancel', endDrag);
-  box.addEventListener('contextmenu', e => { if (mode === 'select') e.preventDefault(); });
   box.addEventListener('click', e => {
-    if (mode !== 'edit') return;
     const row = e.target.closest('.r.item'); if (row) openSheet(+row.dataset.i);
   });
 
-  $('#allBtn').addEventListener('click', () => { if (list.length) { sel = { a: 0, b: list.length - 1 }; paint(); } });
   $('#sortSel').value = sortKey;
   $('#sortSel').addEventListener('change', () => { sortKey = $('#sortSel').value; try { localStorage.setItem('mhxx-sort', sortKey); } catch (e) {} render(); });
-  $('#clrBtn').addEventListener('click', () => { sel = null; paint(); });
-  $('#copyBtn').addEventListener('click', async () => {
-    if (!sel) return;
-    const lo = Math.min(sel.a, sel.b), hi = Math.max(sel.a, sel.b);
-    const text = view.slice(lo, hi + 1).map(i => lineOf(list[i])).join('\n');
-    let ok = false;
-    try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {}
-    if (!ok) {
-      const t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', '');
-      t.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
-      document.body.append(t); t.select(); t.setSelectionRange(0, text.length);
-      try { ok = document.execCommand('copy'); } catch (e) {}
-      t.remove();
-    }
-    toast(ok ? `${hi - lo + 1}個をコピーしました` : 'コピーできませんでした');
-  });
-
   /* ---------- 登録・編集 ---------- */
   let editing = -1, slot = 0;
   const val = { v1: 1, v2: 1 };
@@ -469,9 +358,6 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   const openS = id => { $('#toast').classList.remove('show'); $(id).hidden = false; }, closeS = id => { $(id).hidden = true; if (document.activeElement) document.activeElement.blur(); };
   for (const id of ['#menuSheet', '#dataSheet']) $(id).addEventListener('click', e => { if (e.target.id === id.slice(1) || e.target.closest('[data-close]')) closeS(id); });
   $('#moreBtn').addEventListener('click', () => {
-    const n = sel ? Math.abs(sel.b - sel.a) + 1 : 0, b = $('#mDelSel');
-    b.hidden = !(mode === 'select' && n);
-    if (n) { b.textContent = `選択中の${n}個を削除`; const sm = document.createElement('small'); sm.textContent = '直後なら元に戻せます'; b.append(sm); }
     $('#mDelAll').disabled = !list.length; $('#mBackup').disabled = !list.length;
     openS('#menuSheet');
   });
@@ -479,12 +365,6 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     const prev = list; list = next; save(); render();
     toast(msg, '元に戻す', () => { list = prev; save(); render(); });
   }
-  $('#mDelSel').addEventListener('click', () => {
-    if (!sel) return;
-    const lo = Math.min(sel.a, sel.b), hi = Math.max(sel.a, sel.b), gone = new Set(view.slice(lo, hi + 1));
-    closeS('#menuSheet');
-    replaceAll(list.filter((_, i) => !gone.has(i)), `${gone.size}個を削除しました`);
-  });
   $('#mDelAll').addEventListener('click', () => { closeS('#menuSheet'); replaceAll([], 'すべて削除しました'); });
 
   function dataSheet(title, note, text, ro, acts) {
@@ -546,7 +426,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
       const note = bad ? `(読めない行${bad}件はスキップ)` : '';
       replaceAll(how === 'add' ? list.concat(items) : items, `${items.length}個を${how === 'add' ? '追加' : '読み込み'}しました${note}`);
     };
-    dataSheet('復元', 'バックアップしたテキスト、または選択モードでコピーした行を貼り付けてください。', '', false, [
+    dataSheet('復元', 'バックアップしたテキストを貼り付けてください。「龍の護石 痛撃+5 白疾風+3 スロ3」のような1行1個の形式も読み込めます。', '', false, [
       ['キャンセル', '', () => closeS('#dataSheet')],
       ['置き換え', '', () => run('replace')],
       ['追加', 'pri', () => run('add')],
@@ -612,12 +492,9 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   function setTab(t) {
     for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', b.dataset.tab === t);
     for (const k of ['search', 'memo', 'read']) $('#pane-' + k).hidden = k !== t;
-    $('#seg').hidden = t !== 'memo';
     try { localStorage.setItem('mhxx-tab', t); } catch (e) {}
   }
   for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => setTab(b.dataset.tab));
-  $('#modeEdit').addEventListener('click', () => setMode('edit'));
-  $('#modeSel').addEventListener('click', () => setMode('select'));
 
   let toastTimer = 0;
   function toast(msg, act, fn) {
@@ -629,9 +506,8 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   }
 
   render();
-  let m0 = 'edit', t0 = 'memo';
-  try { m0 = localStorage.getItem('mhxx-mode') || 'edit'; t0 = localStorage.getItem('mhxx-tab') || 'memo'; } catch (e) {}
-  setMode(m0 === 'select' ? 'select' : 'edit');
+  let t0 = 'memo';
+  try { t0 = localStorage.getItem('mhxx-tab') || 'memo'; } catch (e) {}
   setTab(['search', 'memo', 'read'].includes(t0) ? t0 : 'memo');
 }
 </script>
