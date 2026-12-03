@@ -138,7 +138,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
         <label class="lbl" for="qS1">スキル1</label><input type="text" id="qS1" list="skills" enterkeyhint="search"><select id="qV1" aria-label="スキル1のスキルポイント"></select>
         <label class="lbl" for="qS2">スキル2</label><input type="text" id="qS2" list="skills" enterkeyhint="search"><select id="qV2" aria-label="スキル2のスキルポイント"></select>
       </div>
-      <div class="row"><span class="lbl">種類</span><select id="qType" class="tp" aria-label="護石の種類"></select></div>
+      <div class="row"><span class="lbl">レア</span><select id="qType" class="tp" aria-label="レア"></select></div>
       <div class="row"><span class="lbl">スロット</span><div class="chips" id="qSlot" style="flex:1">
         <button type="button" data-v="0" aria-pressed="true">全て</button><button type="button" data-v="1">1以上</button><button type="button" data-v="2">2以上</button><button type="button" data-v="3">3</button>
       </div></div>
@@ -151,7 +151,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     <div class="tool">
       <span class="cnt" id="total"></span>
       <label for="sortSel" class="cnt" style="flex:none">並び順</label>
-      <select id="sortSel"><option value="added">登録順</option><option value="type">種類順</option><option value="slot">スロット順</option></select>
+      <select id="sortSel"><option value="added">登録順</option><option value="type">レア順</option><option value="slot">スロット順</option></select>
       <button id="moreBtn" class="more" aria-label="メニュー">⋯</button>
     </div>
     <div class="wrap">
@@ -177,7 +177,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   <form class="card" id="form" autocomplete="off">
     <h2 id="sheetTitle">護石を追加</h2>
     <div class="f">
-      <label for="fType">レア度(護石の種類)</label>
+      <label for="fType">レア</label>
       <select id="fType"></select>
     </div>
     <div class="f">
@@ -267,7 +267,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   /* ---------- 表 ---------- */
   function headRow() {
     const head = document.createElement('div'); head.className = 'r head';
-    for (const h of ['種類', 'スキル1', 'スキル2', 'スロット']) { const c = document.createElement('span'); c.textContent = h; head.append(c); }
+    for (const h of ['レア', 'スキル1', 'スキル2', 'スロット']) { const c = document.createElement('span'); c.textContent = h; head.append(c); }
     return head;
   }
   function emptyP(msg) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = msg; return p; }
