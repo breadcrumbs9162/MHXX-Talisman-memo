@@ -141,10 +141,6 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
 .obtn{min-height:36px;padding:0 12px;border-radius:18px;background:rgba(20,22,26,.72);color:#fff;font-size:14px;font-weight:600;border:1px solid rgba(255,255,255,.25)}
 .obtn.pri{background:var(--accent);color:var(--accent-ink);border-color:transparent}
 .obtn:disabled{opacity:.45}
-.zoom{position:absolute;left:8px;bottom:8px;display:flex;gap:4px}
-.zoom[hidden]{display:none}
-.zoom button{min-width:40px;min-height:32px;border-radius:16px;background:rgba(20,22,26,.72);color:#fff;font-size:13px;font-weight:700;border:1px solid rgba(255,255,255,.25)}
-.zoom button[aria-pressed=true]{background:#fff;color:#111}
 .rline{display:flex;gap:8px;align-items:center;margin-bottom:8px}
 .rline select{flex:1;min-width:0}
 .rline input{flex:1;min-width:0}
@@ -224,7 +220,6 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
         <div class="sel" id="selBox" hidden></div>
         <div class="cidle">護石の画面をカメラで映すか、<br>撮影すると自動で読み取ります</div>
         <p class="cmsg" id="cmsg"></p>
-        <div class="zoom" id="zoomBox" hidden></div>
         <div class="ovl" id="ctlCam">
           <button class="obtn pri" id="camBtn">カメラ</button>
           <button class="obtn" id="shootBtn">撮影して読む</button>
@@ -912,7 +907,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
       // 属性攻撃のときは、5属性をいつでも1タップで選べるようにする
       if (el || /属性攻撃$/.test(rr[key] || '')) {
         for (const k of [...ELEMS.map(e => e + '属性攻撃'), '属性攻撃']) {
-          const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = k.length > 4 ? k[0] : '無属性'; bt.title = k; if (k === rr[key]) bt.className = 'on';
+          const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = k.length > 4 ? k[0] : '属性攻撃'; bt.title = k; if (k === rr[key]) bt.className = 'on';
           bt.addEventListener('click', () => { rr[key] = k; locks[key] = true; showR(); });
           box.append(bt);
         }
@@ -1043,35 +1038,24 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     video.srcObject = R.stream;
     try { await video.play(); } catch (e) {}
     cam.dataset.m = 'cam'; $('#camBtn').textContent = '停止';
-    setupZoom();
+    setupFocus();
     $('.rd').scrollTop = 0;
     setStatus('護石の欄を画面に入れてください。位置は自動で探します');
     loadTess().then(() => setStatus('護石の欄を映すと自動で読み取ります')).catch(() => {});
     loop();
   }
-  // ズームが使える端末では倍率ボタンを出す(少し離れてズームするとピントが合いやすい)
-  function setupZoom() {
-    const box = $('#zoomBox'); box.textContent = ''; box.hidden = true;
+  // ピント合わせを自動(連続)にできる端末ではそうする
+  function setupFocus() {
     const tr = R.stream && R.stream.getVideoTracks()[0];
     let cap = null; try { cap = tr && tr.getCapabilities && tr.getCapabilities(); } catch (e) {}
     try { if (cap && cap.focusMode && cap.focusMode.includes('continuous')) tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {}); } catch (e) {}
-    if (!cap || !cap.zoom || !(cap.zoom.max > 1)) return;
-    const levels = [1, 1.5, 2, 3].filter(z => z >= (cap.zoom.min || 1) && z <= cap.zoom.max);
-    for (const z of levels) {
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = z + 'x'; b.setAttribute('aria-pressed', z === 1);
-      b.addEventListener('click', async () => {
-        try { await tr.applyConstraints({ advanced: [{ zoom: z }] }); for (const c of box.children) c.setAttribute('aria-pressed', c === b); } catch (e) { setStatus('ズームを変更できませんでした'); }
-      });
-      box.append(b);
-    }
-    box.hidden = levels.length < 2;
   }
   function stopCam() {
     if (R.stream) for (const t of R.stream.getTracks()) t.stop();
     $('#selBox').hidden = true; $('#guide').style.opacity = '';
     R.stream = null; video.srcObject = null;
     if (cam.dataset.m === 'cam') cam.dataset.m = 'idle';
-    $('#camBtn').textContent = 'カメラ'; $('#zoomBox').hidden = true;
+    $('#camBtn').textContent = 'カメラ';
     if (cam.dataset.m !== 'photo') setStatus('');
   }
   // 映像を枠いっぱいに表示(object-fit に頼らず自分で大きさを決める)
