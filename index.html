@@ -586,7 +586,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   let votes, locks, rr, lastReg = '';
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   function resetRead() {
-    votes = { n: 0, type: {}, s: [{}, {}], v: [{}, {}], slot: {}, nsk: {}, hist: [], vh: [], fh: { s1: [], s2: [], v1: [], v2: [], slot: [] } };
+    votes = { n: 0, type: {}, s: [{}, {}], alt: [{}, {}], v: [{}, {}], slot: {}, nsk: {}, hist: [], vh: [], fh: { s1: [], s2: [], v1: [], v2: [], slot: [] } };
     locks = {};
     rr = { type: $('#rType').value || TYPES[0], s1: '', v1: 1, s2: '', v2: 1, slot: 0 };
     $('#rS1').value = ''; $('#rS2').value = ''; $('#rC1').textContent = ''; $('#rC2').textContent = '';
@@ -681,7 +681,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     return Math.min(3, n);
   }
   // 文字認識で取り違えやすい字の組(置き換えのコストを下げる)
-  const LOOK = new Set(['力刀', 'カ刀', 'カ力', '大天', '夫天', '工エ', '口ロ', '夕タ', '卜ト', '八ハ', '二ニ', '一ー', '入人', '土士', '未末', '日目', '白自'].flatMap(p => [p, p[1] + p[0]]));
+  const LOOK = new Set(['力刀', 'カ刀', 'カ力', '大天', '夫天', '工エ', '口ロ', '夕タ', '卜ト', '八ハ', '二ニ', '一ー', '入人', '土士', '未末', '日目', '白自', '電雷'].flatMap(p => [p, p[1] + p[0]]));
   function lev(a, b) {
     const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
     let prev = Array.from({ length: n + 1 }, (_, j) => j);
@@ -799,7 +799,12 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     R.recent.push({ ps, lines, vv: vv.trim(), nm: nm.trim(), sl, ic: iconType(src, sw, sh, fr) }); if (R.recent.length > 10) R.recent.shift();
     R.last = { src, sw, sh, fr };
     let got = 0;
-    lines.forEach((l, i) => { for (const [k, w] of topSkills(l)) { add(votes.s[i], k, w * w); got++; } });   // 似ている度合いの2乗で投票(はっきり一致した読みを重く)
+    // 票は一番近いスキルだけに入れる(同点なら全部)。2位以下は候補ボタン用に別で数える
+    lines.forEach((l, i) => {
+      const ts = topSkills(l); if (!ts.length) return;
+      const mx = ts[0][1];
+      for (const [k, w] of ts) { if (w >= mx - 1e-6) { add(votes.s[i], k, w * w); got++; } add(votes.alt[i], k, w); }
+    });
     const ic = iconType(src, sw, sh, fr); if (ic) add(votes.type, ic, 1.2);
     vals.forEach((v, i) => { if (v !== null) { add(votes.v[i], v); got++; } });
     const nsk = Math.max(vals.length, ps.line ? 0 : lines.length);
@@ -846,7 +851,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
         box.append(bt);
       }
     };
-    chips($('#rC1'), votes.s[0], 's1'); chips($('#rC2'), nsk >= 2 ? votes.s[1] : {}, 's2');
+    chips($('#rC1'), votes.alt[0], 's1'); chips($('#rC2'), nsk >= 2 ? votes.alt[1] : {}, 's2');
     if (votes.n) {
       // 直近の読み取りのうち、今の結果と同じものが3回以上あれば「安定」
       const cur = [rr.s1, nsk >= 2 ? rr.s2 : '', rr.v1, nsk >= 2 ? rr.v2 : undefined, rr.slot].join('|');
@@ -1122,7 +1127,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   $('#backCamBtn').addEventListener('click', () => {
     cam.dataset.m = 'idle'; $('#ctlCam').hidden = false; $('#ctlPhoto').hidden = true; $('#selBox').hidden = true; setStatus('');
   });
-  window.__mhxxRead = { readImage, loadTess, cropBin, ocr, countSlots, locate, readOnce: (...a) => readOnce(...a), votes: () => votes, reset: () => resetRead(), cur: () => ({ ...rr }), show: () => showR(), pass: k => R.passes[k % R.passes.length] };
+  window.__mhxxRead = { readImage, loadTess, cropBin, ocr, countSlots, locate, topSkills, readOnce: (...a) => readOnce(...a), votes: () => votes, reset: () => resetRead(), cur: () => ({ ...rr }), show: () => showR(), pass: k => R.passes[k % R.passes.length] };
   resetRead();
 
   /* ---------- タブ・その他 ---------- */
