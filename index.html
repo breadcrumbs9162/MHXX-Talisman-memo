@@ -123,27 +123,30 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
 #toast button{color:#7fe3d6;font-weight:700;min-height:32px;white-space:nowrap;flex:none}
 /* 護石読取 */
 .rd{flex:1;min-height:0;overflow-y:auto;background:var(--bg)}
-.cam{position:relative;background:#0b0c0e;height:min(46vh,380px);overflow:hidden;touch-action:none}
-.cam video,.cam .pimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam{position:relative;background:#0b0c0e;aspect-ratio:2.35;overflow:hidden;touch-action:none}
+.cam video{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none}
+.cam .pimg{position:absolute;inset:0;width:100%;height:100%}
 .cam .pimg{object-fit:contain;-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .cam[data-m=photo] video,.cam[data-m=cam] .pimg,.cam[data-m=idle] video,.cam[data-m=idle] .pimg{display:none}
 .guide{position:absolute;left:4%;width:92%;aspect-ratio:2.72;top:50%;transform:translateY(-50%);border:2px solid #fff;border-radius:6px;
   box-shadow:0 0 0 2000px rgba(0,0,0,.38);pointer-events:none}
 .cam[data-m=photo] .guide,.cam[data-m=idle] .guide{display:none}
 .guide i{position:absolute;left:0;right:0;border-top:1px dashed rgba(255,255,255,.55)}
-.guide::before{content:"自動で見つからないときは、この枠に合わせる";position:absolute;left:0;right:0;bottom:calc(100% + 6px);text-align:center;font-size:12px;font-weight:600;color:#fff;text-shadow:0 1px 3px #000}
 .sel{position:absolute;border:2px solid #7fe3d6;background:rgba(127,227,214,.15);border-radius:4px;pointer-events:none}
 .sel[hidden]{display:none}
-.cmsg{position:absolute;left:0;right:0;bottom:8px;margin:0 auto;width:max-content;max-width:calc(100% - 24px);text-align:center;
-  background:rgba(0,0,0,.65);color:#fff;font-size:13px;padding:6px 12px;border-radius:10px}
-.cmsg:empty{display:none}
+.cmsg{margin:6px 12px 0;min-height:1.4em;text-align:center;color:var(--sub);font-size:13px;line-height:1.4}
 .cidle{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#cfd3d8;text-align:center;padding:20px;font-size:14px}
 .cam:not([data-m=idle]) .cidle{display:none}
 .ctl{display:flex;gap:8px;padding:10px 12px}
 .ctl[hidden]{display:none}
-.cam[data-m=photo]{height:min(64vh,540px)}
+.cam[data-m=photo]{aspect-ratio:auto;height:min(56vh,480px)}
 .ctl .btn{flex:1}
-.rc{margin:0 12px 16px;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.rrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.rc .f{margin-bottom:10px}
+.rc .chips button{min-height:42px}
+.racts{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 12px;background:var(--bg);border-top:1px solid var(--line)}
+.racts .btn.pri{flex:1}
+.rc{margin:0 12px 12px;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
 .rc.ok{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .rc h3{margin:0 0 10px;font-size:15px;display:flex;justify-content:space-between;gap:8px}
 .rc h3 span{font-size:12px;color:var(--sub);font-weight:500}
@@ -202,8 +205,8 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
         </div>
         <div class="sel" id="selBox" hidden></div>
         <div class="cidle">カメラで護石の画面を映すと、自動で読み取ります。<br>写真から読み取ることもできます。</div>
-        <p class="cmsg" id="cmsg"></p>
       </div>
+      <p class="cmsg" id="cmsg"></p>
       <div class="ctl" id="ctlCam">
         <button class="btn pri" id="camBtn">カメラを起動</button>
         <button class="btn" id="photoBtn">写真から読む</button>
@@ -215,7 +218,11 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
       </div>
       <form class="rc" id="rc" autocomplete="off">
         <h3>読み取り結果<span id="rcInfo">まだ読み取っていません</span></h3>
-        <div class="f"><label for="rType">レア</label><select id="rType"></select></div>
+        <div class="rrow">
+          <div class="f"><label for="rType">レア</label><select id="rType"></select></div>
+          <div class="f"><span class="lb">スロット</span>
+            <div class="chips" id="rSlot"><button type="button" data-v="0">0</button><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button></div></div>
+        </div>
         <div class="f">
           <label for="rS1">スキル1</label>
           <div class="sk"><input type="text" id="rS1" list="skills">
@@ -228,12 +235,9 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
             <div class="num" data-r="v2"><button type="button" data-d="-1" aria-label="減らす">−</button><output id="rV2">+1</output><button type="button" data-d="1" aria-label="増やす">＋</button></div></div>
           <div class="cands" id="rC2"></div>
         </div>
-        <div class="f"><span class="lb">スロット</span>
-          <div class="chips" id="rSlot"><button type="button" data-v="0">0</button><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button></div>
-        </div>
         <div class="err" id="rErr"></div>
-        <div class="acts"><button type="button" class="btn" id="rReset">読み直す</button><span class="sp"></span><button type="submit" class="btn pri">登録</button></div>
       </form>
+      <div class="racts"><button type="button" class="btn" id="rReset">読み直す</button><button type="submit" form="rc" class="btn pri">登録</button></div>
     </div>
   </section>
 
@@ -712,11 +716,12 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
 
   // 「固有スキル1/2」の青い文字を探して、護石の欄の位置を求める(見つからなければ null)
   const locC = document.createElement('canvas');
-  function locate(src, sw, sh) {
-    const W = 480, H = Math.max(1, Math.round(sh * W / sw)), s = W / sw;
+  function locate(src, sw, sh, rg) {
+    rg = rg || { x: 0, y: 0, w: sw, h: sh };
+    const W = 480, H = Math.max(1, Math.round(rg.h * W / rg.w)), s = W / rg.w;
     locC.width = W; locC.height = H;
     const x = locC.getContext('2d', { willReadFrequently: true });
-    x.drawImage(src, 0, 0, sw, sh, 0, 0, W, H);
+    x.drawImage(src, rg.x, rg.y, rg.w, rg.h, 0, 0, W, H);
     const d = x.getImageData(0, 0, W, H).data, m = new Uint8Array(W * H), rows = new Array(H).fill(0);
     for (let i = 0, p = 0; p < W * H; p++, i += 4) {
       const r = d[i], g = d[i + 1], b = d[i + 2];
@@ -743,7 +748,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
       }
       if (best) {
         const h = 4.95 * best.sp, w = 13.5 * best.sp;
-        return { x: best.x0 / s, y: (best.c1 - 0.49 * h) / s, w: w / s, h: h / s };
+        return { x: rg.x + best.x0 / s, y: rg.y + (best.c1 - 0.49 * h) / s, w: w / s, h: h / s };
       }
     }
     return null;
@@ -888,19 +893,32 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     $('#camBtn').textContent = 'カメラを起動';
     if (cam.dataset.m !== 'photo') setStatus('');
   }
+  // 映像を枠いっぱいに表示(object-fit に頼らず自分で大きさを決める)
+  function coverInfo() {
+    const vw = video.videoWidth, vh = video.videoHeight, cr = cam.getBoundingClientRect();
+    if (!vw || !cr.width) return null;
+    const sc = Math.max(cr.width / vw, cr.height / vh);
+    return { vw, vh, cr, sc, ox: (cr.width - vw * sc) / 2, oy: (cr.height - vh * sc) / 2 };
+  }
+  function layoutVideo() {
+    const c = coverInfo(); if (!c) return;
+    Object.assign(video.style, { width: c.vw * c.sc + 'px', height: c.vh * c.sc + 'px', left: c.ox + 'px', top: c.oy + 'px' });
+  }
+  video.addEventListener('loadedmetadata', layoutVideo);
+  video.addEventListener('resize', layoutVideo);
+  window.addEventListener('resize', layoutVideo);
   // 見つけた護石の欄を、映像の上に緑の枠で表示する
   function showFound(fr) {
     const s = $('#selBox');
     if (!fr || cam.dataset.m !== 'cam') { s.hidden = true; $('#guide').style.opacity = ''; return; }
-    const vw = video.videoWidth, vh = video.videoHeight, cr = cam.getBoundingClientRect();
-    const sc = Math.max(cr.width / vw, cr.height / vh), ox = (cr.width - vw * sc) / 2, oy = (cr.height - vh * sc) / 2;
+    const c = coverInfo(); if (!c) return;
+    const { sc, ox, oy } = c;
     Object.assign(s.style, { left: (fr.x * sc + ox) + 'px', top: (fr.y * sc + oy) + 'px', width: (fr.w * sc) + 'px', height: (fr.h * sc) + 'px' });
     s.hidden = false; $('#guide').style.opacity = '0.25';
   }
   function frameRect() {
-    const vw = video.videoWidth, vh = video.videoHeight; if (!vw) return null;
-    const cr = cam.getBoundingClientRect(), gr = $('#guide').getBoundingClientRect();
-    const sc = Math.max(cr.width / vw, cr.height / vh), ox = (cr.width - vw * sc) / 2, oy = (cr.height - vh * sc) / 2;
+    const c = coverInfo(); if (!c) return null;
+    const { cr, sc, ox, oy } = c, gr = $('#guide').getBoundingClientRect();
     return { x: (gr.left - cr.left - ox) / sc, y: (gr.top - cr.top - oy) / sc, w: gr.width / sc, h: gr.height / sc };
   }
   async function loop() {
@@ -911,7 +929,11 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
         if (!snapC) snapC = document.createElement('canvas');
         snapC.width = video.videoWidth; snapC.height = video.videoHeight;
         snapC.getContext('2d').drawImage(video, 0, 0);
-        const auto = locate(snapC, snapC.width, snapC.height);
+        layoutVideo();
+        const ci = coverInfo();
+        // 画面に見えている範囲だけを探す
+        const vis = ci ? { x: Math.max(0, -ci.ox / ci.sc), y: Math.max(0, -ci.oy / ci.sc), w: Math.min(ci.vw, ci.cr.width / ci.sc), h: Math.min(ci.vh, ci.cr.height / ci.sc) } : null;
+        const auto = locate(snapC, snapC.width, snapC.height, vis);
         showFound(auto);
         const fr = auto || frameRect(); if (!fr) { await sleep(300); continue; }
         const got = await readOnce(snapC, snapC.width, snapC.height, fr, R.passes[R.k++ % R.passes.length]);
