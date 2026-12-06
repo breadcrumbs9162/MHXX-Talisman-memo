@@ -586,7 +586,8 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
       document.head.append(sc);
     }).then(async () => {
       setStatus('文字認識の準備中…(初回は少し時間がかかります)');
-      const opts = Object.assign({ logger: m => { if (m && typeof m.progress === 'number' && /load|init/i.test(m.status || '')) setStatus(`文字認識の準備中… ${Math.round(m.progress * 100)}%`); } }, window.TESS_OPTS || {});
+      const CDN = 'https://cdn.jsdelivr.net/npm/';
+      const opts = Object.assign({ workerPath: CDN + 'tesseract.js@7.0.0/dist/worker.min.js', corePath: CDN + 'tesseract.js-core@7.0.0', langPath: CDN + '@tesseract.js-data/jpn@1.0.0/4.0.0_best_int', logger: m => { if (m && typeof m.progress === 'number' && /load|init/i.test(m.status || '')) setStatus(`文字認識の準備中… ${Math.round(m.progress * 100)}%`); } }, window.TESS_OPTS || {});
       R.worker = await Tesseract.createWorker('jpn', 1, opts);
       setStatus('');
       return R.worker;
