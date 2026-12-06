@@ -131,7 +131,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   box-shadow:0 0 0 2000px rgba(0,0,0,.38);pointer-events:none}
 .cam[data-m=photo] .guide,.cam[data-m=idle] .guide{display:none}
 .guide i{position:absolute;left:0;right:0;border-top:1px dashed rgba(255,255,255,.55)}
-.guide::before{content:"護石名の行〜スロットの行を枠に合わせる";position:absolute;left:0;right:0;bottom:calc(100% + 6px);text-align:center;font-size:12px;font-weight:600;color:#fff;text-shadow:0 1px 3px #000}
+.guide::before{content:"自動で見つからないときは、この枠に合わせる";position:absolute;left:0;right:0;bottom:calc(100% + 6px);text-align:center;font-size:12px;font-weight:600;color:#fff;text-shadow:0 1px 3px #000}
 .sel{position:absolute;border:2px solid #7fe3d6;background:rgba(127,227,214,.15);border-radius:4px;pointer-events:none}
 .sel[hidden]{display:none}
 .cmsg{position:absolute;left:0;right:0;bottom:8px;margin:0 auto;width:max-content;max-width:calc(100% - 24px);text-align:center;
@@ -308,7 +308,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   const KEY = 'mhxx-talismans-v1';
   const $ = s => document.querySelector(s);
   const TYPES = ['天', '伝説', '英雄', '龍', '王', '女王', '城塞', '騎士', '闘士', '兵士'];
-  const SKILLS = '弾薬節約 増幅 対炎龍 対霞龍 対鋼龍 盗み無効 砲術 攻撃 強欲 我慢 青電主 ベルナ だるま 細菌学 刃鱗 爆破瓶追加 裂傷 属性耐性 鏖魔 鈍器 爆弾強化 野草知識 剛腕 剛撃 泡沫 宝纏 接撃瓶追加 肉食 剥ぎ取り 跳躍 連撃 チャンス 護石王 寒冷適応 拡散弾追加 耐寒 調合数 調合成功率 体術 裏稼業 榴弾追加 窮地 抜刀会心 属性会心 特殊会心 会心強化 射法 隻眼 対防御DOWN 防御 重撃 天眼 龍属性攻撃 龍耐性 黒炎王 紫毒姫 龍気 岩穿 食事 斬術 刀匠 属強瓶追加 属性攻撃 回避距離 回避性能 減気瓶追加 達人 飛行酒場 溜め短縮 運気 剣術 火属性攻撃 火耐性 狂撃耐性 銀嶺 逆上 怒 採取 本気 食いしん坊 荒鉤爪 研磨術 ガード性能 ガード強化 根性 匠 変則射撃 朧隠 体力 護石収集 聴覚保護 耐暑 重撃弾強化 燼滅刃 英雄の盾 ハチミツ 炎熱適応 腹減り 氷属性攻撃 氷耐性 無心 KO ココット 効果持続 節食 装填数 走行継続 笛 職工 乗り 茸食 秘術 裏会心 回避術 通常弾追加 通常弾強化 麻痺瓶追加 麻痺 散弾追加 散弾強化 観察眼 貫通弾追加 貫通弾強化 毒 毒瓶追加 ポッケ 底力 強撃瓶追加 食欲 祈願 精密射撃 加護 潔癖 千里眼 抜刀減気 狩人 速射 回復量 回復速度 反動 紅兜 装填速度 頑強 納刀研磨 気配 研ぎ師 斬れ味 居合 納刀 鎧裂 白疾風 睡眠 睡眠瓶追加 大雪主 ＳＰ延長 高速設置 闘魂 盾持 減気攻撃 気力回復 スタミナ 特殊攻撃 状態耐性 射手 矛砕 気絶 逆境 護石強化 号令 采配 痛撃 雷属性攻撃 雷耐性 金雷公 捕獲 運搬 耐震 北辰納豆流 無傷 龍識船 水属性攻撃 水耐性 気まぐれ 広域 風圧 ユクモ'.split(' ');
+  const SKILLS = '弾薬節約 増幅 対炎龍 対霞龍 対鋼龍 盗み無効 砲術 攻撃 強欲 我慢 青電主 ベルナ だるま 細菌学 刃鱗 爆破瓶追加 裂傷 属性耐性 鏖魔 鈍器 爆弾強化 野草知識 剛腕 剛撃 泡沫 宝纏 接撃瓶追加 肉食 剥ぎ取り 跳躍 連撃 チャンス 護石王 寒冷適応 拡散弾追加 耐寒 調合数 調合成功率 体術 裏稼業 榴弾追加 窮地 抜刀会心 属性会心 特殊会心 会心強化 射法 隻眼 対防御DOWN 防御 重撃 天眼 龍属性攻撃 龍耐性 黒炎王 紫毒姫 龍気 岩穿 食事 斬術 刀匠 属強瓶追加 属性攻撃 回避距離 回避性能 減気瓶追加 達人 飛行酒場 溜め短縮 運気 剣術 火属性攻撃 火耐性 狂撃耐性 銀嶺 逆上 怒 採取 本気 食いしん坊 荒鉤爪 研磨術 ガード性能 ガード強化 根性 匠 変則射撃 朧隠 体力 護石収集 聴覚保護 耐暑 重撃弾強化 燼滅刃 英雄の盾 ハチミツ 炎熱適応 腹減り 氷属性攻撃 氷耐性 無心 KO ココット 効果持続 節食 装填数 走行継続 笛 職工 乗り 茸食 秘術 裏会心 回避術 通常弾追加 通常弾強化 麻痺瓶追加 麻痺 散弾追加 散弾強化 観察眼 貫通弾追加 貫通弾強化 毒 毒瓶追加 ポッケ 底力 強撃瓶追加 食欲 祈願 精密射撃 加護 潔癖 千里眼 抜刀減気 狩人 速射 回復量 回復速度 反動 紅兜 装填速度 頑強 納刀研磨 気配 研ぎ師 斬れ味 居合 納刀 鎧裂 白疾風 睡眠 睡眠瓶追加 大雪主 ＳＰ延長 高速設置 闘魂 盾持 減気攻撃 気力回復 スタミナ 特殊攻撃 状態耐性 射手 矛砕 気絶 逆境 護石強化 号令 采配 痛撃 雷属性攻撃 雷耐性 金雷公 捕獲 運搬 耐震 北辰納豆流 真・青電主 真・鏖魔 真・宝纏 真・岩穿 真・黒炎王 真・紫毒姫 真・天眼 真・銀嶺 真・荒鉤爪 真・朧隠 真・燼滅刃 真・紅兜 真・鎧裂 真・矛砕 真・白疾風 真・大雪主 真・金雷公 真・隻眼 無傷 龍識船 水属性攻撃 水耐性 気まぐれ 広域 風圧 ユクモ'.split(' ');
   $('#skills').innerHTML = SKILLS.map(s => `<option value="${s}">`).join('');
   $('#fType').innerHTML = TYPES.map(t => `<option value="${t}">${t}の護石</option>`).join('');
 
@@ -561,11 +561,11 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
 
   /* ---------- 護石読取 ---------- */
   const R = { ready: null, worker: null, stream: null, loopOn: false, k: 0,
-    passes: [{ th: 160, w: 400 }, { th: 135, w: 300 }, { th: 185, w: 320 }, { th: 160, w: 500 }, { th: 145, w: 360 }, { th: 175, w: 420 }] };
+    passes: [{ th: 0, w: 320 }, { th: 0, w: 180, line: true }, { th: 160, w: 400 }, { th: 190, w: 200, line: true }, { th: 0, w: 220, line: true }, { th: 135, w: 300 }, { th: 175, w: 180, line: true }, { th: 185, w: 160, line: true }] };
   let votes, locks, rr, lastReg = '';
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   function resetRead() {
-    votes = { n: 0, type: {}, s: [{}, {}], v: [{}, {}], slot: {}, nsk: {}, hist: [] };
+    votes = { n: 0, type: {}, s: [{}, {}], v: [{}, {}], slot: {}, nsk: {}, hist: [], vh: [], fh: { s1: [], s2: [], v1: [], v2: [], slot: [] } };
     locks = {};
     rr = { type: $('#rType').value || TYPES[0], s1: '', v1: 1, s2: '', v2: 1, slot: 0 };
     $('#rS1').value = ''; $('#rS2').value = ''; $('#rC1').textContent = ''; $('#rC2').textContent = '';
@@ -613,7 +613,15 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
       x.drawImage(src, cx0, cy0, cx1 - cx0, cy1 - cy0, P + (cx0 - sx) * sc, P + (cy0 - sy) * sc, (cx1 - cx0) * sc, (cy1 - cy0) * sc);
     }
     const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
-    for (let i = 0; i < d.length; i += 4) { const m = Math.min(d[i], d[i + 1], d[i + 2]); const v = m > th ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; }
+    if (th > 0) {
+      for (let i = 0; i < d.length; i += 4) { const m = Math.min(d[i], d[i + 1], d[i + 2]); const v = m > th ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; }
+    } else {
+      // 濃淡を残したまま白黒反転(ぼやけた映像向け)。最も明るい文字が黒になるよう伸ばす
+      let lo = 255, hi = 0;
+      for (let i = 0; i < d.length; i += 4) { const m = Math.min(d[i], d[i + 1], d[i + 2]); if (m < lo) lo = m; if (m > hi) hi = m; }
+      const k = 255 / Math.max(1, hi - lo);
+      for (let i = 0; i < d.length; i += 4) { const m = Math.min(d[i], d[i + 1], d[i + 2]); const v = 255 - Math.min(255, Math.max(0, (m - lo) * k * 1.15)); d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; }
+    }
     x.putImageData(im, 0, 0);
     return c;
   }
@@ -663,10 +671,33 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     }
     return prev[n];
   }
-  const cleanS = s => s.replace(/[^ぁ-ヿ一-鿿Ａ-Ｚａ-ｚA-Za-z]/g, '');
+  const nz = s => s.normalize('NFKC').replace(/[・･\s]/g, '');
+  const cleanS = s => nz(s).replace(/[^ぁ-ヿ一-鿿A-Za-z]/g, '');
+  const SKN = SKILLS.map(nz);
   function topSkills(s) {
-    if (!s) return [];
-    return SKILLS.map(k => [k, 1 - lev(s, k) / Math.max(s.length, k.length)]).filter(x => x[1] >= 0.34).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    if (!s || /^[ー一]+$/.test(s)) return [];
+    return SKN.map((k, i) => [SKILLS[i], 1 - lev(s, k) / Math.max(s.length, k.length)]).filter(x => x[1] >= 0.34).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  }
+  // アイコンの色(色相)からレアを推定
+  const HUES = [['天', 308], ['伝説', 18], ['英雄', 205], ['龍', 346], ['王', 239], ['女王', 117], ['騎士', 55], ['闘士', 280]];
+  const icC = document.createElement('canvas');
+  function iconType(src, sw, sh, fr) {
+    const x0 = Math.max(0, fr.x + 0.01 * fr.w), y0 = Math.max(0, fr.y), w = Math.min(sw - x0, 0.13 * fr.w), h = Math.min(sh - y0, 0.28 * fr.h);
+    if (w < 4 || h < 4) return null;
+    icC.width = 40; icC.height = 40;
+    const x = icC.getContext('2d', { willReadFrequently: true }); x.drawImage(src, x0, y0, w, h, 0, 0, 40, 40);
+    const d = x.getImageData(0, 0, 40, 40).data; let sx = 0, sy = 0, n = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0;
+      if (sat < 0.3 || mx < 0.4) continue;
+      let hh = mx === r ? ((g - b) / (mx - mn)) % 6 : mx === g ? (b - r) / (mx - mn) + 2 : (r - g) / (mx - mn) + 4;
+      hh = (hh * 60 + 360) % 360; sx += Math.cos(hh * Math.PI / 180); sy += Math.sin(hh * Math.PI / 180); n++;
+    }
+    if (n < 8) return null;
+    const hue = (Math.atan2(sy, sx) * 180 / Math.PI + 360) % 360;
+    let bestT = null, bd = 99;
+    for (const [t, c] of HUES) { const dd = Math.min(Math.abs(hue - c), 360 - Math.abs(hue - c)); if (dd < bd) { bd = dd; bestT = t; } }
+    return bd <= 12 ? bestT : null;
   }
   const TCONF = { 天: '天', 大: '天', 夫: '天', 伝: '伝説', 説: '伝説', 英: '英雄', 雄: '英雄', 龍: '龍', 竜: '龍', 城: '城塞', 塞: '城塞', 騎: '騎士', 闘: '闘士', 兵: '兵士', 女: '女王', 王: '王' };
   function typeOf(t) {
@@ -679,21 +710,77 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   const add = (o, k, w = 1) => { o[k] = (o[k] || 0) + w; };
   const best = o => { let k = null, v = 0, t = 0; for (const [a, b] of Object.entries(o)) { t += b; if (b > v) { k = a; v = b; } } return { k, share: t ? v / t : 0 }; };
 
+  // 「固有スキル1/2」の青い文字を探して、護石の欄の位置を求める(見つからなければ null)
+  const locC = document.createElement('canvas');
+  function locate(src, sw, sh) {
+    const W = 480, H = Math.max(1, Math.round(sh * W / sw)), s = W / sw;
+    locC.width = W; locC.height = H;
+    const x = locC.getContext('2d', { willReadFrequently: true });
+    x.drawImage(src, 0, 0, sw, sh, 0, 0, W, H);
+    const d = x.getImageData(0, 0, W, H).data, m = new Uint8Array(W * H), rows = new Array(H).fill(0);
+    for (let i = 0, p = 0; p < W * H; p++, i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      if (b > 140 && b - r > 60 && b - g > 40) { m[p] = 1; rows[(p / W) | 0]++; }
+    }
+    const mx = Math.max(...rows); if (mx < 5) return null;
+    for (const frac of [0.25, 0.4, 0.55, 0.7]) {
+      const bands = [];
+      for (let y = 0; y < H; y++) {
+        if (rows[y] <= Math.max(3, mx * frac)) continue;
+        const y0 = y; let sum = 0, xa = W, xb = 0;
+        for (; y < H && rows[y] > Math.max(3, mx * frac); y++) {
+          sum += rows[y];
+          for (let xx = 0; xx < W; xx++) if (m[y * W + xx]) { if (xx < xa) xa = xx; if (xx > xb) xb = xx; }
+        }
+        bands.push({ y0, y1: y - 1, sum, xa, xb });
+      }
+      let best = null;
+      for (let i = 0; i < bands.length; i++) for (let j = i + 1; j < bands.length; j++) {
+        const a = bands[i], b = bands[j], h1 = a.y1 - a.y0 + 1, h2 = b.y1 - b.y0 + 1, hm = Math.max(h1, h2);
+        const c1 = (a.y0 + a.y1) / 2, sp = (b.y0 + b.y1) / 2 - c1, wid = (a.xb - a.xa + b.xb - b.xa) / 2;
+        if (!(h1 / h2 > 0.5 && h1 / h2 < 2) || !(sp > 1.05 * hm && sp < 4 * hm) || Math.abs(a.xa - b.xa) > sp * 0.8 || !(wid > 1.5 * sp && wid < 6 * sp)) continue;
+        if (!best || a.sum + b.sum > best.sc) best = { sc: a.sum + b.sum, c1, sp, x0: Math.min(a.xa, b.xa) };
+      }
+      if (best) {
+        const h = 4.95 * best.sp, w = 13.5 * best.sp;
+        return { x: best.x0 / s, y: (best.c1 - 0.49 * h) / s, w: w / s, h: h / s };
+      }
+    }
+    return null;
+  }
   async function readOnce(src, sw, sh, fr, ps) {
     const th = ps.th;
-    const sk = await ocr(cropBin(src, sw, sh, fr, 0.44, 0.33, 0.86, 0.83, th, ps.w), 6);
-    const vv = await ocr(cropBin(src, sw, sh, fr, 0.82, 0.33, 1.08, 0.83, th, 220), 6, '+-0123456789');
+    const vv = await ocr(cropBin(src, sw, sh, fr, 0.82, 0.33, 1.08, 0.83, th > 0 ? th : 160, 220), 6, '+-0123456789');
+    // 行ごとに数値を取る。符号が読めなかった数値は null(行があることだけ使う)
+    const vrows = vv.split('\n').map(l => /([+-]?)\s*(\d{1,2})/.exec(l)).filter(m => m && +m[2] && +m[2] <= 20).slice(0, 2);
+    const vals = vrows.map(m => (m[1] === '-' ? -1 : m[1] === '+' ? 1 : null) === null ? null : (m[1] === '-' ? -1 : 1) * +m[2]);
+    let lines;
+    if (ps.line) {   // 1行ずつ読む(どの行か確定する)
+      const a = await ocr(cropBin(src, sw, sh, fr, 0.45, 0.39, 0.78, 0.60, th, ps.w), 7);
+      const b = vals.length === 1 ? '' : await ocr(cropBin(src, sw, sh, fr, 0.45, 0.60, 0.78, 0.81, th, ps.w), 7);
+      lines = [cleanS(a), cleanS(b)].map(l => /^[ー一]*$/.test(l) ? '' : l);
+    } else {         // まとめて読む。行数が足りないときは、どの行か分からないので使わない
+      const sk = await ocr(cropBin(src, sw, sh, fr, 0.44, 0.33, 0.86, 0.83, th, ps.w), 6);
+      lines = sk.split('\n').map(l => cleanS(l.replace(/[+\-−＋].*$/, ''))).filter(l => l.length >= 1 && !/^[ー一]+$/.test(l)).slice(0, 2);
+      if (vals.length && lines.length < vals.length) lines = [];
+    }
     const nm = await ocr(cropBin(src, sw, sh, fr, 0.12, 0.0, 0.6, 0.27, th, Math.round(ps.w * 0.8)), 7);
-    const sl = countSlots(cropBin(src, sw, sh, fr, 0.18, 0.76, 0.62, 1.02, Math.min(th, 160), 360));
-    if (window.__mhxxLog) window.__mhxxLog.push({ th, sk, vv, nm, sl });
-    const vals = [...vv.matchAll(/([+-])\s*(\d{1,2})/g)].map(m => (m[1] === '-' ? -1 : 1) * +m[2]).filter(v => v && Math.abs(v) <= 20).slice(0, 2);
-    const lines = sk.split('\n').map(l => cleanS(l.replace(/[+\-−＋].*$/, ''))).filter(l => l.length >= 1).slice(0, 2);
+    const sl = countSlots(cropBin(src, sw, sh, fr, 0.18, 0.76, 0.62, 1.02, th > 0 ? Math.min(th, 160) : 150, 360));
+    if (window.__mhxxLog) window.__mhxxLog.push({ ps, lines, vv, nm, sl });
     let got = 0;
-    lines.forEach((l, i) => { for (const [k, w] of topSkills(l)) { add(votes.s[i], k, w); got++; } });
-    vals.forEach((v, i) => { add(votes.v[i], v); got++; });
-    if (vals.length) add(votes.nsk, vals.length);
+    lines.forEach((l, i) => { for (const [k, w] of topSkills(l)) { add(votes.s[i], k, w * w); got++; } });   // 似ている度合いの2乗で投票(はっきり一致した読みを重く)
+    const ic = iconType(src, sw, sh, fr); if (ic) add(votes.type, ic, 1.2);
+    vals.forEach((v, i) => { if (v !== null) { add(votes.v[i], v); got++; } });
+    const nsk = Math.max(vals.length, ps.line ? 0 : lines.length);
+    if (nsk) add(votes.nsk, nsk);
     const ty = typeOf(nm); if (ty) { add(votes.type, ty); got++; }
-    if (lines.length || vals.length) add(votes.slot, sl);
+    if (lines.some(Boolean) || vals.length) add(votes.slot, sl);
+    if (vals.length && vals.every(v => v !== null)) { votes.vh.push(vals.join('|')); if (votes.vh.length > 4) votes.vh.shift(); }
+    // 項目ごとの読み取り履歴(読めた回だけ)。「安定」の判定に使う
+    const fpush = (k, v) => { if (v === '' || v === null || v === undefined) return; const a = votes.fh[k]; a.push(String(v)); if (a.length > 6) a.shift(); };
+    const top1 = l => { const t = topSkills(l || '')[0]; return t ? t[0] : ''; };
+    fpush('s1', top1(lines[0])); fpush('s2', top1(lines[1])); fpush('v1', vals[0]); fpush('v2', vals[1]);
+    if (lines.some(Boolean) || vals.length) fpush('slot', sl);
     if (got) {
       votes.n++;
       const t1 = l => { const t = topSkills(l)[0]; return t ? t[0] : ''; };
@@ -730,18 +817,28 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     if (votes.n) {
       // 直近の読み取りのうち、今の結果と同じものが3回以上あれば「安定」
       const cur = [rr.s1, nsk >= 2 ? rr.s2 : '', rr.v1, nsk >= 2 ? rr.v2 : undefined, rr.slot].join('|');
-      const ok = votes.hist.filter(h => h === cur).length >= 3;
+      // 1位の票が十分多く、2位の1.5倍以上あれば、その項目は安定(手で直した項目は安定扱い)
+      const fieldOk = (k, o) => {
+        if (locks[k]) return true;
+        const e = Object.values(o).sort((x, y) => y - x);
+        return (e[0] || 0) >= 2.5 && (e[0] || 0) >= 1.5 * (e[1] || 0);
+      };
+      const ok = votes.n >= 4 && fieldOk('s1', votes.s[0]) && fieldOk('v1', votes.v[0]) && fieldOk('slot', votes.slot) && (nsk < 2 || (fieldOk('s2', votes.s[1]) && fieldOk('v2', votes.v[1])));
       const dup = lastReg && keyOf({ type: rr.type, s1: rr.s1, v1: rr.v1, s2: nsk >= 2 ? rr.s2 : '', v2: rr.v2, slot: rr.slot }) === lastReg;
       $('#rcInfo').textContent = `${votes.n}回読み取り${ok ? '・安定' : ''}${dup ? '・登録済みと同じ内容' : ''}`;
       votes.curKey = cur;
+      votes.curV = [rr.v1].concat(nsk >= 2 ? [rr.v2] : []).join('|');
       $('#rc').classList.toggle('ok', ok);
     }
   }
   const keyOf = t => [t.type, t.s1, t.v1, t.s2, t.s2 ? t.v2 : '', t.slot].join('|');
   // 別の護石に切り替わったか(直近3回が一致して、今の結果と違う)
   function changed() {
-    const h = votes.hist;
-    if (votes.n < 5 || h.length < 3 || Object.keys(locks).length) return false;
+    const h = votes.hist, vh = votes.vh;
+    if (Object.keys(locks).length) return false;
+    // スキルポイントは読み間違いが少ないので、2回続けて今の結果と違う数字なら別の護石とみなす
+    if (votes.n >= 3 && vh.length >= 2 && vh[vh.length - 1] === vh[vh.length - 2] && votes.curV && vh[vh.length - 1] !== votes.curV) return true;
+    if (votes.n < 5 || h.length < 3) return false;
     const last = h.slice(-3);
     return last[0] === last[1] && last[1] === last[2] && last[0] !== votes.curKey && last[0].split('|')[0] !== '';
   }
@@ -779,16 +876,26 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     try { await video.play(); } catch (e) {}
     cam.dataset.m = 'cam'; $('#camBtn').textContent = 'カメラを停止';
     $('.rd').scrollTop = 0;
-    setStatus('枠に、護石名の行〜スロットの行を合わせてください');
-    loadTess().then(() => setStatus('枠に合わせると自動で読み取ります')).catch(() => {});
+    setStatus('護石の欄を画面に入れてください。位置は自動で探します');
+    loadTess().then(() => setStatus('護石の欄を映すと自動で読み取ります')).catch(() => {});
     loop();
   }
   function stopCam() {
     if (R.stream) for (const t of R.stream.getTracks()) t.stop();
+    $('#selBox').hidden = true; $('#guide').style.opacity = '';
     R.stream = null; video.srcObject = null;
     if (cam.dataset.m === 'cam') cam.dataset.m = 'idle';
     $('#camBtn').textContent = 'カメラを起動';
     if (cam.dataset.m !== 'photo') setStatus('');
+  }
+  // 見つけた護石の欄を、映像の上に緑の枠で表示する
+  function showFound(fr) {
+    const s = $('#selBox');
+    if (!fr || cam.dataset.m !== 'cam') { s.hidden = true; $('#guide').style.opacity = ''; return; }
+    const vw = video.videoWidth, vh = video.videoHeight, cr = cam.getBoundingClientRect();
+    const sc = Math.max(cr.width / vw, cr.height / vh), ox = (cr.width - vw * sc) / 2, oy = (cr.height - vh * sc) / 2;
+    Object.assign(s.style, { left: (fr.x * sc + ox) + 'px', top: (fr.y * sc + oy) + 'px', width: (fr.w * sc) + 'px', height: (fr.h * sc) + 'px' });
+    s.hidden = false; $('#guide').style.opacity = '0.25';
   }
   function frameRect() {
     const vw = video.videoWidth, vh = video.videoHeight; if (!vw) return null;
@@ -801,10 +908,12 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     try {
       while (R.stream && !$('#pane-read').hidden) {
         if (!R.worker || document.hidden || !video.videoWidth) { await sleep(300); continue; }
-        const fr = frameRect(); if (!fr) { await sleep(300); continue; }
         if (!snapC) snapC = document.createElement('canvas');
         snapC.width = video.videoWidth; snapC.height = video.videoHeight;
         snapC.getContext('2d').drawImage(video, 0, 0);
+        const auto = locate(snapC, snapC.width, snapC.height);
+        showFound(auto);
+        const fr = auto || frameRect(); if (!fr) { await sleep(300); continue; }
         const got = await readOnce(snapC, snapC.width, snapC.height, fr, R.passes[R.k++ % R.passes.length]);
         if (got) {
           showR();
@@ -828,8 +937,18 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     cam.dataset.m = 'photo'; $('#ctlCam').hidden = true; $('#ctlPhoto').hidden = false;
     $('.rd').scrollTop = 0;
     pSel = null; $('#selBox').hidden = true; $('#readSelBtn').disabled = true;
-    setStatus('護石名の行からスロットの行までを、指でなぞって囲んでください');
-    $('#photoIn').value = ''; resetRead(); loadTess().catch(() => {});
+    $('#photoIn').value = ''; resetRead();
+    setStatus('護石の欄を探しています…');
+    img.onload = async () => {
+      const fr = locate(img, img.naturalWidth, img.naturalHeight);
+      if (!fr) { setStatus('護石の欄が見つかりませんでした。護石名の行からスロットの行までを、指でなぞって囲んでください'); loadTess().catch(() => {}); return; }
+      const b = imgBox(), sb = $('#selBox');
+      pSel = { x: fr.x * b.sc + b.ox, y: fr.y * b.sc + b.oy, w: fr.w * b.sc, h: fr.h * b.sc };
+      Object.assign(sb.style, { left: pSel.x + 'px', top: pSel.y + 'px', width: pSel.w + 'px', height: pSel.h + 'px' }); sb.hidden = false;
+      $('#readSelBtn').disabled = false;
+      try { await readImage(img, fr); } catch (e) { setStatus('読み取りに失敗しました'); }
+      if (votes.n) setStatus('読み取りました。違うときは範囲を囲み直して「この範囲を読む」');
+    };
   });
   function imgBox() {
     const img = $('#pimg'), cr = cam.getBoundingClientRect(), iw = img.naturalWidth, ih = img.naturalHeight;
@@ -871,7 +990,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   $('#backCamBtn').addEventListener('click', () => {
     cam.dataset.m = 'idle'; $('#ctlCam').hidden = false; $('#ctlPhoto').hidden = true; $('#selBox').hidden = true; setStatus('');
   });
-  window.__mhxxRead = { readImage, loadTess, cropBin, ocr, countSlots };
+  window.__mhxxRead = { readImage, loadTess, cropBin, ocr, countSlots, locate, readOnce: (...a) => readOnce(...a), votes: () => votes, reset: () => resetRead(), cur: () => ({ ...rr }), show: () => showR(), pass: k => R.passes[k % R.passes.length] };
   resetRead();
 
   /* ---------- タブ・その他 ---------- */
