@@ -134,8 +134,26 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
 .guide i{position:absolute;left:0;right:0;border-top:1px dashed rgba(255,255,255,.55)}
 .sel{position:absolute;border:2px solid #7fe3d6;background:rgba(127,227,214,.15);border-radius:4px;pointer-events:none}
 .sel[hidden]{display:none}
-.cmsg{margin:6px 12px 0;min-height:1.4em;text-align:center;color:var(--sub);font-size:13px;line-height:1.4}
-.cidle{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#cfd3d8;text-align:center;padding:20px;font-size:14px}
+.cmsg{position:absolute;left:8px;top:6px;max-width:calc(100% - 16px);margin:0;padding:3px 8px;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;line-height:1.4;pointer-events:none}
+.cmsg:empty{display:none}
+.ovl{position:absolute;right:8px;bottom:8px;display:flex;gap:6px}
+.ovl[hidden]{display:none}
+.obtn{min-height:36px;padding:0 12px;border-radius:18px;background:rgba(20,22,26,.72);color:#fff;font-size:14px;font-weight:600;border:1px solid rgba(255,255,255,.25)}
+.obtn.pri{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.obtn:disabled{opacity:.45}
+.zoom{position:absolute;left:8px;bottom:8px;display:flex;gap:4px}
+.zoom[hidden]{display:none}
+.zoom button{min-width:40px;min-height:32px;border-radius:16px;background:rgba(20,22,26,.72);color:#fff;font-size:13px;font-weight:700;border:1px solid rgba(255,255,255,.25)}
+.zoom button[aria-pressed=true]{background:#fff;color:#111}
+.rline{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.rline select{flex:1;min-width:0}
+.rline input{flex:1;min-width:0}
+.rl{flex:none;font-size:13px;color:var(--sub);font-weight:600;white-space:nowrap}
+.rline .chips{flex:none;gap:4px}
+.rline .chips button{width:38px;flex:none;min-height:42px}
+.cands{margin:-2px 0 8px}
+.rc.frozen{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.cidle{position:absolute;inset:0 0 44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#cfd3d8;text-align:center;padding:12px;font-size:13px}
 .cam:not([data-m=idle]) .cidle{display:none}
 .ctl{display:flex;gap:8px;padding:10px 12px}
 .ctl[hidden]{display:none}
@@ -146,9 +164,9 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
 .rc .chips button{min-height:42px}
 .racts{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 12px;background:var(--bg);border-top:1px solid var(--line)}
 .racts .btn.pri{flex:1}
-.rc{margin:0 12px 12px;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.rc{margin:10px 12px 10px;padding:10px 12px 4px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
 .rc.ok{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-.rc h3{margin:0 0 10px;font-size:15px;display:flex;justify-content:space-between;gap:8px}
+.rc h3{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between;gap:8px}
 .rc h3 span{font-size:12px;color:var(--sub);font-weight:500}
 .cands{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .cands:empty{display:none}
@@ -204,37 +222,32 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
           <i style="top:30%"></i><i style="top:59%"></i><i style="top:79%"></i>
         </div>
         <div class="sel" id="selBox" hidden></div>
-        <div class="cidle">カメラで護石の画面を映すと、自動で読み取ります。<br>写真から読み取ることもできます。</div>
-      </div>
-      <p class="cmsg" id="cmsg"></p>
-      <div class="ctl" id="ctlCam">
-        <button class="btn pri" id="camBtn">カメラを起動</button>
-        <button class="btn" id="photoBtn">写真から読む</button>
+        <div class="cidle">護石の画面をカメラで映すか、<br>撮影すると自動で読み取ります</div>
+        <p class="cmsg" id="cmsg"></p>
+        <div class="zoom" id="zoomBox" hidden></div>
+        <div class="ovl" id="ctlCam">
+          <button class="obtn pri" id="camBtn">カメラ</button>
+          <button class="obtn" id="shootBtn">撮影して読む</button>
+          <button class="obtn" id="photoBtn">写真</button>
+        </div>
+        <div class="ovl" id="ctlPhoto" hidden>
+          <button class="obtn pri" id="readSelBtn" disabled>この範囲を読む</button>
+          <button class="obtn" id="shoot2Btn">撮り直す</button>
+          <button class="obtn" id="backCamBtn">戻る</button>
+        </div>
         <input type="file" id="photoIn" accept="image/*" hidden>
-      </div>
-      <div class="ctl" id="ctlPhoto" hidden>
-        <button class="btn pri" id="readSelBtn" disabled>この範囲を読む</button>
-        <button class="btn" id="backCamBtn">戻る</button>
+        <input type="file" id="shootIn" accept="image/*" capture="environment" hidden>
       </div>
       <form class="rc" id="rc" autocomplete="off">
         <h3>読み取り結果<span id="rcInfo">まだ読み取っていません</span></h3>
-        <div class="rrow">
-          <div class="f"><label for="rType">レア</label><select id="rType"></select></div>
-          <div class="f"><span class="lb">スロット</span>
-            <div class="chips" id="rSlot"><button type="button" data-v="0">0</button><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button></div></div>
-        </div>
-        <div class="f">
-          <label for="rS1">スキル1</label>
-          <div class="sk"><input type="text" id="rS1" list="skills">
-            <div class="num" data-r="v1"><button type="button" data-d="-1" aria-label="減らす">−</button><output id="rV1">+1</output><button type="button" data-d="1" aria-label="増やす">＋</button></div></div>
-          <div class="cands" id="rC1"></div>
-        </div>
-        <div class="f">
-          <label for="rS2">スキル2(なければ空欄)</label>
-          <div class="sk"><input type="text" id="rS2" list="skills">
-            <div class="num" data-r="v2"><button type="button" data-d="-1" aria-label="減らす">−</button><output id="rV2">+1</output><button type="button" data-d="1" aria-label="増やす">＋</button></div></div>
-          <div class="cands" id="rC2"></div>
-        </div>
+        <div class="rline"><select id="rType" aria-label="レア"></select><span class="rl" style="width:auto">スロ</span>
+          <div class="chips" id="rSlot"><button type="button" data-v="0">0</button><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button></div></div>
+        <div class="rline"><label class="rl" for="rS1">スキル1</label><input type="text" id="rS1" list="skills">
+          <div class="num" data-r="v1"><button type="button" data-d="-1" aria-label="減らす">−</button><output id="rV1">+1</output><button type="button" data-d="1" aria-label="増やす">＋</button></div></div>
+        <div class="cands" id="rC1"></div>
+        <div class="rline"><label class="rl" for="rS2">スキル2</label><input type="text" id="rS2" list="skills">
+          <div class="num" data-r="v2"><button type="button" data-d="-1" aria-label="減らす">−</button><output id="rV2">+1</output><button type="button" data-d="1" aria-label="増やす">＋</button></div></div>
+        <div class="cands" id="rC2"></div>
         <div class="err" id="rErr"></div>
       </form>
       <div class="racts"><button type="button" class="btn" id="rReset">読み直す</button><button type="submit" form="rc" class="btn pri">登録</button></div>
@@ -573,7 +586,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     locks = {};
     rr = { type: $('#rType').value || TYPES[0], s1: '', v1: 1, s2: '', v2: 1, slot: 0 };
     $('#rS1').value = ''; $('#rS2').value = ''; $('#rC1').textContent = ''; $('#rC2').textContent = '';
-    $('#rErr').textContent = ''; $('#rc').classList.remove('ok');
+    $('#rErr').textContent = ''; $('#rc').classList.remove('ok', 'frozen');
     $('#rcInfo').textContent = 'まだ読み取っていません';
     showR();
   }
@@ -716,7 +729,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
 
   // 「固有スキル1/2」の青い文字を探して、護石の欄の位置を求める(見つからなければ null)
   const locC = document.createElement('canvas');
-  function locate(src, sw, sh, rg) {
+  function locate(src, sw, sh, rg, pick) {
     rg = rg || { x: 0, y: 0, w: sw, h: sh };
     const W = 480, H = Math.max(1, Math.round(rg.h * W / rg.w)), s = W / rg.w;
     locC.width = W; locC.height = H;
@@ -739,16 +752,23 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
         }
         bands.push({ y0, y1: y - 1, sum, xa, xb });
       }
-      let best = null;
+      const cands = [];
       for (let i = 0; i < bands.length; i++) for (let j = i + 1; j < bands.length; j++) {
         const a = bands[i], b = bands[j], h1 = a.y1 - a.y0 + 1, h2 = b.y1 - b.y0 + 1, hm = Math.max(h1, h2);
-        const c1 = (a.y0 + a.y1) / 2, sp = (b.y0 + b.y1) / 2 - c1, wid = (a.xb - a.xa + b.xb - b.xa) / 2;
+        const c1 = (a.y0 + a.y1) / 2, sp = (b.y0 + b.y1) / 2 - c1, wa = a.xb - a.xa, wb = b.xb - b.xa, wid = (wa + wb) / 2;
         if (!(h1 / h2 > 0.5 && h1 / h2 < 2) || !(sp > 1.05 * hm && sp < 4 * hm) || Math.abs(a.xa - b.xa) > sp * 0.8 || !(wid > 1.5 * sp && wid < 6 * sp)) continue;
-        if (!best || a.sum + b.sum > best.sc) best = { sc: a.sum + b.sum, c1, sp, x0: Math.min(a.xa, b.xa) };
+        if (Math.abs(wa - wb) > 0.25 * Math.max(wa, wb)) continue;   // 「固有スキル1/2」は同じ幅(「スロット」との組は除く)
+        const h = 4.95 * sp, w = 13.5 * sp, x0 = Math.min(a.xa, b.xa);
+        cands.push({ sc: a.sum + b.sum, fr: { x: rg.x + x0 / s, y: rg.y + (c1 - 0.49 * h) / s, w: w / s, h: h / s } });
       }
-      if (best) {
-        const h = 4.95 * best.sp, w = 13.5 * best.sp;
-        return { x: rg.x + best.x0 / s, y: rg.y + (best.c1 - 0.49 * h) / s, w: w / s, h: h / s };
+      if (cands.length) {
+        // 護石の欄が2つ映っているとき: 枠の中心に近い方 / 写真では下の方(選択中の護石)
+        const ctr = c => ({ x: c.fr.x + c.fr.w / 2, y: c.fr.y + c.fr.h / 2 });
+        const strong = cands.filter(c => c.sc >= 0.5 * Math.max(...cands.map(d => d.sc)));
+        if (pick && pick.x != null) strong.sort((p, q) => Math.hypot(ctr(p).x - pick.x, ctr(p).y - pick.y) - Math.hypot(ctr(q).x - pick.x, ctr(q).y - pick.y));
+        else if (pick === 'low') strong.sort((p, q) => q.fr.y - p.fr.y);
+        else strong.sort((p, q) => q.sc - p.sc);
+        return strong[0].fr;
       }
     }
     return null;
@@ -797,12 +817,14 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   function showR() {
     const nsk = +(best(votes.nsk).k || 2);
     const t = best(votes.type), a = best(votes.s[0]), b = best(votes.s[1]), va = best(votes.v[0]), vb = best(votes.v[1]), s = best(votes.slot);
-    if (!locks.type && t.k) rr.type = t.k;
-    if (!locks.s1 && a.k) rr.s1 = a.k;
-    if (!locks.v1 && va.k) rr.v1 = +va.k;
-    if (!locks.s2) rr.s2 = nsk >= 2 && b.k ? b.k : (votes.n ? '' : rr.s2);
-    if (!locks.v2 && vb.k) rr.v2 = +vb.k;
-    if (!locks.slot && s.k != null) rr.slot = +s.k;
+    if (!votes.frozen) {   // 結果が確定したら、以降は表示を変えない
+      if (!locks.type && t.k) rr.type = t.k;
+      if (!locks.s1 && a.k) rr.s1 = a.k;
+      if (!locks.v1 && va.k) rr.v1 = +va.k;
+      if (!locks.s2) rr.s2 = nsk >= 2 && b.k ? b.k : (votes.n ? '' : rr.s2);
+      if (!locks.v2 && vb.k) rr.v2 = +vb.k;
+      if (!locks.slot && s.k != null) rr.slot = +s.k;
+    }
     $('#rType').value = rr.type;
     if (document.activeElement !== $('#rS1')) $('#rS1').value = rr.s1;
     if (document.activeElement !== $('#rS2')) $('#rS2').value = rr.s2;
@@ -828,12 +850,13 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
         const e = Object.values(o).sort((x, y) => y - x);
         return (e[0] || 0) >= 2.5 && (e[0] || 0) >= 1.5 * (e[1] || 0);
       };
-      const ok = votes.n >= 4 && fieldOk('s1', votes.s[0]) && fieldOk('v1', votes.v[0]) && fieldOk('slot', votes.slot) && (nsk < 2 || (fieldOk('s2', votes.s[1]) && fieldOk('v2', votes.v[1])));
+      const need2 = nsk >= 2 || Object.keys(votes.v[1]).length > 0;   // 2つ目の数値が見えていればスキル2も必要
+      const ok = votes.frozen || !votes.batch && votes.n >= 6 && fieldOk('s1', votes.s[0]) && fieldOk('v1', votes.v[0]) && fieldOk('slot', votes.slot) && (!need2 || (fieldOk('s2', votes.s[1]) && fieldOk('v2', votes.v[1])));
       const dup = lastReg && keyOf({ type: rr.type, s1: rr.s1, v1: rr.v1, s2: nsk >= 2 ? rr.s2 : '', v2: rr.v2, slot: rr.slot }) === lastReg;
-      $('#rcInfo').textContent = `${votes.n}回読み取り${ok ? '・安定' : ''}${dup ? '・登録済みと同じ内容' : ''}`;
-      votes.curKey = cur;
-      votes.curV = [rr.v1].concat(nsk >= 2 ? [rr.v2] : []).join('|');
-      $('#rc').classList.toggle('ok', ok);
+      if (ok && !votes.frozen) { votes.frozen = true; votes.curKey = cur; votes.curV = [rr.v1].concat(nsk >= 2 ? [rr.v2] : []).join('|'); }
+      $('#rcInfo').textContent = votes.frozen ? `確定・登録できます${dup ? '(登録済みと同じ内容)' : ''}` : `${votes.n}回読み取り中…${dup ? '・登録済みと同じ内容' : ''}`;
+      if (!votes.frozen) { votes.curKey = cur; votes.curV = [rr.v1].concat(nsk >= 2 ? [rr.v2] : []).join('|'); }
+      $('#rc').classList.toggle('frozen', !!votes.frozen);
     }
   }
   const keyOf = t => [t.type, t.s1, t.v1, t.s2, t.s2 ? t.v2 : '', t.slot].join('|');
@@ -879,18 +902,36 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     } catch (e) { setStatus('カメラを起動できませんでした。カメラの使用を許可してください'); return; }
     video.srcObject = R.stream;
     try { await video.play(); } catch (e) {}
-    cam.dataset.m = 'cam'; $('#camBtn').textContent = 'カメラを停止';
+    cam.dataset.m = 'cam'; $('#camBtn').textContent = '停止';
+    setupZoom();
     $('.rd').scrollTop = 0;
     setStatus('護石の欄を画面に入れてください。位置は自動で探します');
     loadTess().then(() => setStatus('護石の欄を映すと自動で読み取ります')).catch(() => {});
     loop();
+  }
+  // ズームが使える端末では倍率ボタンを出す(少し離れてズームするとピントが合いやすい)
+  function setupZoom() {
+    const box = $('#zoomBox'); box.textContent = ''; box.hidden = true;
+    const tr = R.stream && R.stream.getVideoTracks()[0];
+    let cap = null; try { cap = tr && tr.getCapabilities && tr.getCapabilities(); } catch (e) {}
+    try { if (cap && cap.focusMode && cap.focusMode.includes('continuous')) tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {}); } catch (e) {}
+    if (!cap || !cap.zoom || !(cap.zoom.max > 1)) return;
+    const levels = [1, 1.5, 2, 3].filter(z => z >= (cap.zoom.min || 1) && z <= cap.zoom.max);
+    for (const z of levels) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = z + 'x'; b.setAttribute('aria-pressed', z === 1);
+      b.addEventListener('click', async () => {
+        try { await tr.applyConstraints({ advanced: [{ zoom: z }] }); for (const c of box.children) c.setAttribute('aria-pressed', c === b); } catch (e) { setStatus('ズームを変更できませんでした'); }
+      });
+      box.append(b);
+    }
+    box.hidden = levels.length < 2;
   }
   function stopCam() {
     if (R.stream) for (const t of R.stream.getTracks()) t.stop();
     $('#selBox').hidden = true; $('#guide').style.opacity = '';
     R.stream = null; video.srcObject = null;
     if (cam.dataset.m === 'cam') cam.dataset.m = 'idle';
-    $('#camBtn').textContent = 'カメラを起動';
+    $('#camBtn').textContent = 'カメラ'; $('#zoomBox').hidden = true;
     if (cam.dataset.m !== 'photo') setStatus('');
   }
   // 映像を枠いっぱいに表示(object-fit に頼らず自分で大きさを決める)
@@ -933,7 +974,8 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
         const ci = coverInfo();
         // 画面に見えている範囲だけを探す
         const vis = ci ? { x: Math.max(0, -ci.ox / ci.sc), y: Math.max(0, -ci.oy / ci.sc), w: Math.min(ci.vw, ci.cr.width / ci.sc), h: Math.min(ci.vh, ci.cr.height / ci.sc) } : null;
-        const auto = locate(snapC, snapC.width, snapC.height, vis);
+        const g = frameRect();
+        const auto = locate(snapC, snapC.width, snapC.height, vis, g ? { x: g.x + g.w / 2, y: g.y + g.h / 2 } : null);
         showFound(auto);
         const fr = auto || frameRect(); if (!fr) { await sleep(300); continue; }
         const got = await readOnce(snapC, snapC.width, snapC.height, fr, R.passes[R.k++ % R.passes.length]);
@@ -941,7 +983,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
           showR();
           if (changed()) { const keep = $('#rType').value; resetRead(); rr.type = keep; setStatus('別の護石を読み取り中…'); }
           else setStatus('');
-        } else if (!votes.n) setStatus('文字が見つかりません。枠に合わせて、少し近づけてみてください');
+        } else if (!votes.n) setStatus(auto ? 'ピントが合うと読み取ります' : '護石の欄が見つかりません。枠に合わせてください');
         await sleep(200);
       }
     } finally { R.loopOn = false; }
@@ -951,27 +993,34 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   /* 写真から読む */
   let pSel = null;
   $('#photoBtn').addEventListener('click', () => $('#photoIn').click());
-  $('#photoIn').addEventListener('change', () => {
-    const f = $('#photoIn').files && $('#photoIn').files[0]; if (!f) return;
+  // 「撮影して読む」: iPhoneのカメラアプリで撮影(ピント合わせ・高画質)して、そのまま読み取る
+  $('#shootBtn').addEventListener('click', () => $('#shootIn').click());
+  $('#shoot2Btn').addEventListener('click', () => $('#shootIn').click());
+  for (const id of ['#photoIn', '#shootIn']) $(id).addEventListener('change', () => {
+    const inp = $(id), f = inp.files && inp.files[0]; if (!f) return;
+    inp.value = '';
+    openPhoto(f);
+  });
+  function openPhoto(f) {
     stopCam();
     const img = $('#pimg'); if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);
     const url = URL.createObjectURL(f); img.dataset.url = url; img.src = url;
     cam.dataset.m = 'photo'; $('#ctlCam').hidden = true; $('#ctlPhoto').hidden = false;
     $('.rd').scrollTop = 0;
     pSel = null; $('#selBox').hidden = true; $('#readSelBtn').disabled = true;
-    $('#photoIn').value = ''; resetRead();
+    resetRead();
     setStatus('護石の欄を探しています…');
     img.onload = async () => {
-      const fr = locate(img, img.naturalWidth, img.naturalHeight);
+      const fr = locate(img, img.naturalWidth, img.naturalHeight, null, 'low');
       if (!fr) { setStatus('護石の欄が見つかりませんでした。護石名の行からスロットの行までを、指でなぞって囲んでください'); loadTess().catch(() => {}); return; }
       const b = imgBox(), sb = $('#selBox');
       pSel = { x: fr.x * b.sc + b.ox, y: fr.y * b.sc + b.oy, w: fr.w * b.sc, h: fr.h * b.sc };
       Object.assign(sb.style, { left: pSel.x + 'px', top: pSel.y + 'px', width: pSel.w + 'px', height: pSel.h + 'px' }); sb.hidden = false;
       $('#readSelBtn').disabled = false;
       try { await readImage(img, fr); } catch (e) { setStatus('読み取りに失敗しました'); }
-      if (votes.n) setStatus('読み取りました。違うときは範囲を囲み直して「この範囲を読む」');
+      if (votes.n) { votes.frozen = true; showR(); setStatus('違うときは範囲を囲み直して「この範囲を読む」'); }
     };
-  });
+  }
   function imgBox() {
     const img = $('#pimg'), cr = cam.getBoundingClientRect(), iw = img.naturalWidth, ih = img.naturalHeight;
     const sc = Math.min(cr.width / iw, cr.height / ih);
@@ -996,8 +1045,9 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   cam.addEventListener('dragstart', e => e.preventDefault());
   async function readImage(img, fr) {
     await loadTess();
-    resetRead();
-    for (let i = 0; i < R.passes.length; i++) { setStatus(`読み取り中…(${i + 1}/${R.passes.length})`); await readOnce(img, img.naturalWidth, img.naturalHeight, fr, R.passes[i]); showR(); }
+    resetRead(); votes.batch = true;   // 写真は全部の読み方を試してから確定する
+    for (let i = 0; i < R.passes.length; i++) { setStatus(`読み取り中…(${i + 1}/${R.passes.length})`); await readOnce(img, img.naturalWidth, img.naturalHeight, fr, R.passes[i]); if (!votes.frozen) showR(); }
+    votes.batch = false; showR();
     setStatus(votes.n ? '読み取りました。結果を確認して登録してください' : '読み取れませんでした。範囲を囲み直してください');
     return { ...rr, n: votes.n };
   }
@@ -1006,7 +1056,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     const b = imgBox();
     const fr = { x: (pSel.x - b.ox) / b.sc, y: (pSel.y - b.oy) / b.sc, w: pSel.w / b.sc, h: pSel.h / b.sc };
     $('#readSelBtn').disabled = true;
-    try { await readImage($('#pimg'), fr); } catch (e) { setStatus('読み取りに失敗しました'); }
+    try { await readImage($('#pimg'), fr); if (votes.n) { votes.frozen = true; showR(); } } catch (e) { setStatus('読み取りに失敗しました'); }
     $('#readSelBtn').disabled = false;
   });
   $('#backCamBtn').addEventListener('click', () => {
