@@ -327,20 +327,6 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   $('#skills').innerHTML = SKILLS.map(s => `<option value="${s}">`).join('');
   $('#fType').innerHTML = TYPES.map(t => `<option value="${t}">${t}の護石</option>`).join('');
 
-  const SAMPLE = [
-    { type: '龍', s1: '痛撃', v1: 5, s2: '白疾風', v2: 3, slot: 3 },
-    { type: '龍', s1: '攻撃', v1: 10, s2: '達人', v2: 6, slot: 2 },
-    { type: '王', s1: '達人', v1: 12, s2: '', v2: 0, slot: 3 },
-    { type: '女王', s1: '匠', v1: 4, s2: '斬れ味', v2: 3, slot: 1 },
-    { type: '龍', s1: '痛撃', v1: 7, s2: '攻撃', v2: -3, slot: 2 },
-    { type: '城塞', s1: '回避性能', v1: 8, s2: '体術', v2: 4, slot: 0 },
-    { type: '王', s1: '溜め短縮', v1: 6, s2: '痛撃', v2: 3, slot: 1 },
-    { type: '騎士', s1: '耐震', v1: 9, s2: '', v2: 0, slot: 2 },
-    { type: '龍', s1: '白疾風', v1: 5, s2: '回避性能', v2: 4, slot: 3 },
-    { type: '女王', s1: '砲術', v1: 7, s2: '匠', v2: -2, slot: 2 },
-    { type: '闘士', s1: '気絶', v1: 6, s2: '加護', v2: 5, slot: 0 },
-    { type: '龍', s1: '攻撃', v1: 13, s2: '', v2: 0, slot: 1 },
-  ];
   let list = [];
   try { const v = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(v)) list = v; } catch (e) {}
   function save() {
@@ -381,10 +367,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     else if (sortKey === 'slot') view.sort((a, b) => list[b].slot - list[a].slot || rank(list[a]) - rank(list[b]) || a - b);
     for (const i of view) box.append(makeRow(list[i], i));
     if (!list.length) {
-      const p = emptyP('護石はまだ登録されていません。下の「護石を追加」から登録できます。');
-      const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'サンプルデータを入れて試す';
-      b.addEventListener('click', () => { list = SAMPLE.map(t => ({ ...t })); save(); render(); toast('サンプルを入れました'); });
-      p.append(b); box.append(p);
+      box.append(emptyP('護石はまだ登録されていません。下の「護石を追加」から登録できます。'));
     }
     runSearch();
     $('#total').textContent = list.length ? `${list.length}個` : '';
