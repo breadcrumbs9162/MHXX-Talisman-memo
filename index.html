@@ -160,6 +160,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
 .rc .chips button{min-height:42px}
 .racts{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 12px;background:var(--bg);border-top:1px solid var(--line)}
 .racts .btn.pri{flex:1}
+#rAuto[aria-pressed=true]{background:#e2f2ef;color:var(--accent);border-color:var(--accent)}
 .rc{margin:10px 12px 10px;padding:10px 12px 4px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
 .rc.ok{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .rc h3{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between;gap:8px}
@@ -245,7 +246,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
         <div class="cands" id="rC2"></div>
         <div class="err" id="rErr"></div>
       </form>
-      <div class="racts"><button type="button" class="btn" id="rReset">読み直す</button><button type="submit" form="rc" class="btn pri">登録</button></div>
+      <div class="racts"><button type="button" class="btn" id="rReset">読み直す</button><button type="button" class="btn" id="rAuto" aria-pressed="false">自動登録</button><button type="submit" form="rc" class="btn pri">登録</button></div>
     </div>
   </section>
 
@@ -918,7 +919,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
       const ok = votes.frozen || !votes.batch && votes.n >= 6 && fieldOk('s1', votes.s[0]) && fieldOk('v1', votes.v[0]) && fieldOk('slot', votes.slot) && (!need2 || (fieldOk('s2', votes.s[1]) && fieldOk('v2', votes.v[1])));
       const dup = lastReg && keyOf({ type: rr.type, s1: rr.s1, v1: rr.v1, s2: nsk >= 2 ? rr.s2 : '', v2: rr.v2, slot: rr.slot }) === lastReg;
       if (ok && !votes.frozen) { votes.frozen = true; votes.curKey = cur; votes.curV = [rr.v1].concat(nsk >= 2 ? [rr.v2] : []).join('|'); }
-      $('#rcInfo').textContent = votes.frozen ? `確定・登録できます${dup ? '(登録済みと同じ内容)' : ''}` : `${votes.n}回読み取り中…${dup ? '・登録済みと同じ内容' : ''}`;
+      $('#rcInfo').textContent = votes.autoMsg ? votes.autoMsg : votes.frozen ? `確定・登録できます${dup ? '(登録済みと同じ内容)' : ''}` : `${votes.n}回読み取り中…${dup ? '・登録済みと同じ内容' : ''}`;
       if (!votes.frozen) { votes.curKey = cur; votes.curV = [rr.v1].concat(nsk >= 2 ? [rr.v2] : []).join('|'); }
       $('#rc').classList.toggle('frozen', !!votes.frozen);
     }
@@ -945,17 +946,39 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   });
   $('#rSlot').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { rr.slot = +b.dataset.v; locks.slot = true; showR(); } });
   $('#rReset').addEventListener('click', () => { resetRead(); });
+  const curT = () => { const s1 = $('#rS1').value.trim(), s2 = $('#rS2').value.trim(); return { type: $('#rType').value, s1, v1: rr.v1, s2, v2: s2 ? rr.v2 : 0, slot: rr.slot }; };
+  const desc = t => `${t.type} ${t.s1}${sgn(t.v1)}${t.s2 ? ' ' + t.s2 + sgn(t.v2) : ''} スロ${t.slot}`;
   $('#rc').addEventListener('submit', e => {
     e.preventDefault();
-    const s1 = $('#rS1').value.trim(), s2 = $('#rS2').value.trim();
-    if (!s1) { $('#rErr').textContent = 'スキル1が空です'; return; }
-    const t = { type: $('#rType').value, s1, v1: rr.v1, s2, v2: s2 ? rr.v2 : 0, slot: rr.slot };
+    const t = curT();
+    if (!t.s1) { $('#rErr').textContent = 'スキル1が空です'; return; }
     try { recordRead(t); } catch (er) {}
     list.push(t); save(); render();
-    toast(`登録しました(${t.type} ${t.s1}${sgn(t.v1)}${t.s2 ? ' ' + t.s2 + sgn(t.v2) : ''} スロ${t.slot})`);
+    toast(`登録しました(${desc(t)})`);
     lastReg = keyOf(t);
     const keepType = t.type; resetRead(); rr.type = keepType; $('#rType').value = keepType;
   });
+  /* 自動登録: カメラで読み取りが確定したら自動で登録し、別の護石に切り替わるまで待つ */
+  const AUTO_KEY = 'mhxx-autoreg';
+  let autoOn = false; try { autoOn = localStorage.getItem(AUTO_KEY) === '1'; } catch (e) {}
+  const showAuto = () => { $('#rAuto').setAttribute('aria-pressed', autoOn); $('#rAuto').textContent = autoOn ? '自動登録 オン' : '自動登録 オフ'; };
+  showAuto();
+  $('#rAuto').addEventListener('click', () => { autoOn = !autoOn; try { localStorage.setItem(AUTO_KEY, autoOn ? '1' : '0'); } catch (e) {} showAuto(); toast(autoOn ? 'カメラで確定した護石を自動で登録します' : '自動登録をオフにしました'); });
+  function autoRegister() {
+    const t = curT();
+    votes.autoDone = true;
+    if (!t.s1) { votes.autoDone = false; return; }
+    if (keyOf(t) === lastReg) { votes.autoMsg = '直前に登録したものと同じなので登録しませんでした'; showR(); return; }
+    try { recordRead(t); } catch (er) {}
+    list.push(t); save(); render(); lastReg = keyOf(t);
+    votes.autoMsg = `自動登録しました・次の護石を映してください`;
+    showR();
+    if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {}
+    toast(`自動登録しました(${desc(t)})`, '取り消す', () => {
+      const i = list.lastIndexOf(t); if (i >= 0) { list.splice(i, 1); save(); render(); }
+      lastReg = ''; const keep = $('#rType').value; resetRead(); rr.type = keep; $('#rType').value = keep;
+    });
+  }
 
   /* 読み取り記録(デバッグ用) */
   const LOG_KEY = 'mhxx-readlog-v1', LOG_ON = 'mhxx-readlog-on', LOG_MAX = 40;
@@ -1089,7 +1112,10 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
         if (got) {
           showR();
           if (changed()) { const keep = $('#rType').value; resetRead(); rr.type = keep; setStatus('別の護石を読み取り中…'); }
-          else setStatus('');
+          else {
+            setStatus('');
+            if (autoOn && votes.frozen && !votes.autoDone && !Object.keys(locks).length) autoRegister();
+          }
         } else if (!votes.n) setStatus(auto ? 'ピントが合うと読み取ります' : '護石の欄が見つかりません。枠に合わせてください');
         await sleep(200);
       }
