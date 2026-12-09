@@ -329,6 +329,10 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   const TYPES = ['天', '伝説', '英雄', '龍', '王', '女王', '城塞', '騎士', '闘士', '兵士'];
   const SKILLS = '弾薬節約 増幅 対炎龍 対霞龍 対鋼龍 盗み無効 砲術 攻撃 強欲 我慢 青電主 ベルナ だるま 細菌学 刃鱗 爆破瓶追加 裂傷 属性耐性 鏖魔 鈍器 爆弾強化 野草知識 剛腕 剛撃 泡沫 宝纏 接撃瓶追加 肉食 剥ぎ取り 跳躍 連撃 チャンス 護石王 寒冷適応 拡散弾追加 耐寒 調合数 調合成功率 体術 裏稼業 榴弾追加 窮地 抜刀会心 属性会心 特殊会心 会心強化 射法 隻眼 対防御DOWN 防御 重撃 天眼 龍属性攻撃 龍耐性 黒炎王 紫毒姫 龍気 岩穿 食事 斬術 刀匠 属強瓶追加 属性攻撃 回避距離 回避性能 減気瓶追加 達人 飛行酒場 溜め短縮 運気 剣術 火属性攻撃 火耐性 狂撃耐性 銀嶺 逆上 怒 採取 本気 食いしん坊 荒鉤爪 研磨術 ガード性能 ガード強化 根性 匠 変則射撃 朧隠 体力 護石収集 聴覚保護 耐暑 重撃弾強化 燼滅刃 英雄の盾 ハチミツ 炎熱適応 腹減り 氷属性攻撃 氷耐性 無心 KO ココット 効果持続 節食 装填数 走行継続 笛 職工 乗り 茸食 秘術 裏会心 回避術 通常弾追加 通常弾強化 麻痺瓶追加 麻痺 散弾追加 散弾強化 観察眼 貫通弾追加 貫通弾強化 毒 毒瓶追加 ポッケ 底力 強撃瓶追加 食欲 祈願 精密射撃 加護 潔癖 千里眼 抜刀減気 狩人 速射 回復量 回復速度 反動 紅兜 装填速度 頑強 納刀研磨 気配 研ぎ師 斬れ味 居合 納刀 鎧裂 白疾風 睡眠 睡眠瓶追加 大雪主 ＳＰ延長 高速設置 闘魂 盾持 減気攻撃 気力回復 スタミナ 特殊攻撃 状態耐性 射手 矛砕 気絶 逆境 護石強化 号令 采配 痛撃 雷属性攻撃 雷耐性 金雷公 捕獲 運搬 耐震 北辰納豆流 真・青電主 真・鏖魔 真・宝纏 真・岩穿 真・黒炎王 真・紫毒姫 真・天眼 真・銀嶺 真・荒鉤爪 真・朧隠 真・燼滅刃 真・紅兜 真・鎧裂 真・矛砕 真・白疾風 真・大雪主 真・金雷公 真・隻眼 無傷 龍識船 水属性攻撃 水耐性 気まぐれ 広域 風圧 ユクモ'.split(' ');
   $('#skills').innerHTML = SKILLS.map(s => `<option value="${s}">`).join('');
+  // スキル名はリストにあるものだけ。全角・半角や大文字・小文字の違いはリストの表記にそろえる
+  const skKey = x => String(x || '').normalize('NFKC').replace(/\s/g, '').toUpperCase();
+  const SKMAP = new Map(SKILLS.map(k => [skKey(k), k]));
+  const skillName = x => SKMAP.get(skKey(x)) || null;
   $('#fType').innerHTML = TYPES.map(t => `<option value="${t}">${t}の護石</option>`).join('');
 
   let list = [];
@@ -408,8 +412,11 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   $('#fSlot').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSlot(+b.dataset.v); });
   $('#form').addEventListener('submit', e => {
     e.preventDefault();
-    const s1 = $('#fS1').value.trim(), s2 = $('#fS2').value.trim();
-    if (!s1) { $('#err').textContent = 'スキル1を入力してください'; $('#fS1').focus(); return; }
+    const r1 = $('#fS1').value.trim(), r2 = $('#fS2').value.trim();
+    if (!r1) { $('#err').textContent = 'スキル1を入力してください'; $('#fS1').focus(); return; }
+    const s1 = skillName(r1), s2 = r2 ? skillName(r2) : '';
+    if (!s1) { $('#err').textContent = `「${r1}」というスキルはありません。候補から選んでください`; $('#fS1').focus(); return; }
+    if (s2 === null) { $('#err').textContent = `「${r2}」というスキルはありません。候補から選んでください`; $('#fS2').focus(); return; }
     const t = { type: $('#fType').value, s1, v1: val.v1, s2, v2: s2 ? val.v2 : 0, slot };
     const added = editing < 0;
     if (added) list.push(t); else list[editing] = t;
@@ -517,7 +524,8 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   });
   function clean(t) {
     if (!t || typeof t !== 'object') return null;
-    const type = String(t.type || '').replace(/の護石$/, ''), s1 = String(t.s1 || '').trim(), s2 = String(t.s2 || '').trim();
+    const type = String(t.type || '').replace(/の護石$/, ''), s1 = skillName(t.s1) || '', r2 = String(t.s2 || '').trim(), s2 = r2 ? skillName(r2) : '';
+    if (s2 === null) return null;   // リストにないスキル名は読み込まない
     const v1 = Math.round(+t.v1), v2 = s2 ? Math.round(+t.v2) : 0, slot = Math.round(+t.slot);
     if (!TYPES.includes(type) || !s1 || !Number.isFinite(v1) || !v1 || !Number.isFinite(v2) || (s2 && !v2) || !(slot >= 0 && slot <= 3)) return null;
     return { type, s1, v1, s2, v2, slot };
@@ -998,12 +1006,19 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   });
   $('#rSlot').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { rr.slot = +b.dataset.v; locks.slot = true; showR(); } });
   $('#rReset').addEventListener('click', () => { resetRead(); });
+  // 読み取り結果のスキル名をリストの表記にそろえる。リストにない名前があればそれを返す
+  function skBad(t) {
+    const a = skillName(t.s1); if (!a) return t.s1; t.s1 = a;
+    if (t.s2) { const b = skillName(t.s2); if (!b) return t.s2; t.s2 = b; }
+    return '';
+  }
   const curT = () => { const s1 = $('#rS1').value.trim(), s2 = $('#rS2').value.trim(); return { type: $('#rType').value, s1, v1: rr.v1, s2, v2: s2 ? rr.v2 : 0, slot: rr.slot }; };
   const desc = t => `${t.type} ${t.s1}${sgn(t.v1)}${t.s2 ? ' ' + t.s2 + sgn(t.v2) : ''} スロ${t.slot}`;
   $('#rc').addEventListener('submit', e => {
     e.preventDefault();
     const t = curT();
     if (!t.s1) { $('#rErr').textContent = 'スキル1が空です'; return; }
+    const bad = skBad(t); if (bad) { $('#rErr').textContent = `「${bad}」というスキルはありません。候補から選んでください`; return; }
     list.push(t); save(); render();
     toast(`登録しました(${desc(t)})`);
     lastReg = keyOf(t);
@@ -1018,7 +1033,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   function autoRegister() {
     const t = curT();
     votes.autoDone = true;
-    if (!t.s1) { votes.autoDone = false; return; }
+    if (!t.s1 || skBad(t)) { votes.autoDone = false; return; }
     if (keyOf(t) === lastReg) { votes.autoMsg = '直前に登録したものと同じなので登録しませんでした'; showR(); return; }
     list.push(t); save(); render(); lastReg = keyOf(t);
     votes.autoMsg = `自動登録しました・次の護石を映してください`;
