@@ -298,6 +298,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     <h2>メニュー</h2>
     <div class="menu">
       <button class="btn" id="mBackup">バックアップ(書き出し)<small>登録した護石をテキストにしてコピー</small></button>
+      <button class="btn" id="mSim">エクスポート(泣シミュ用)<small>「,スロット,スキル1,ポイント,スキル2,ポイント」の形式で書き出し</small></button>
       <button class="btn" id="mRestore">復元(読み込み)<small>バックアップやコピーしたテキストから登録</small></button>
       <button class="btn del" id="mDelAll">すべて削除<small>直後なら元に戻せます</small></button>
       <button class="btn" id="mLogOn"></button>
@@ -428,7 +429,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   const openS = id => { $('#toast').classList.remove('show'); $(id).hidden = false; }, closeS = id => { $(id).hidden = true; if (document.activeElement) document.activeElement.blur(); };
   for (const id of ['#menuSheet', '#dataSheet']) $(id).addEventListener('click', e => { if (e.target.id === id.slice(1) || e.target.closest('[data-close]')) closeS(id); });
   $('#moreBtn').addEventListener('click', () => {
-    $('#mDelAll').disabled = !list.length; $('#mBackup').disabled = !list.length;
+    $('#mDelAll').disabled = !list.length; $('#mBackup').disabled = !list.length; $('#mSim').disabled = !list.length;
     if (typeof refreshLogMenu === 'function') refreshLogMenu();
     openS('#menuSheet');
   });
@@ -459,6 +460,23 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     dataSheet('バックアップ', `${list.length}個の護石をテキストにしました。コピーして、メモアプリなどに保存しておいてください。`, text, true, [
       ['閉じる', '', () => closeS('#dataSheet')],
       ['コピー', 'pri', async () => { const ok = await copyText(text); toast(ok ? 'バックアップをコピーしました' : 'コピーできませんでした'); if (ok) closeS('#dataSheet'); }],
+    ]);
+  });
+  // 泣シミュ用: 1行に1個「,スロット,スキル1,ポイント1[,スキル2,ポイント2]」
+  $('#mSim').addEventListener('click', () => {
+    const text = list.map(t => ['', t.slot, t.s1, t.v1].concat(t.s2 ? [t.s2, t.v2] : []).join(',')).join('\n');
+    const d = new Date(), pad2 = x => String(x).padStart(2, '0');
+    const name = `mhxx-charm-${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}.csv`;
+    dataSheet('エクスポート(泣シミュ用)', `${list.length}個の護石を書き出しました。コピーするか、ファイルで保存してください。`, text, true, [
+      ['閉じる', '', () => closeS('#dataSheet')],
+      ['ファイル', '', async () => {
+        const file = new File([text + '\n'], name, { type: 'text/csv' });
+        try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; } }
+        catch (e) { if (e && e.name === 'AbortError') return; }
+        const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name;
+        document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      }],
+      ['コピー', 'pri', async () => { const ok = await copyText(text); toast(ok ? 'コピーしました' : 'コピーできませんでした'); if (ok) closeS('#dataSheet'); }],
     ]);
   });
   function clean(t) {
