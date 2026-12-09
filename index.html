@@ -160,6 +160,9 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
 .rc .chips button{min-height:42px}
 .racts{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 12px;background:var(--bg);border-top:1px solid var(--line)}
 .racts .btn.pri{flex:1}
+.dtype{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:14px;font-weight:700}
+.dtype[hidden]{display:none}
+.dtype select{flex:1}
 #rAuto[aria-pressed=true]{background:#e2f2ef;color:var(--accent);border-color:var(--accent)}
 .rc{margin:10px 12px 10px;padding:10px 12px 4px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
 .rc.ok{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
@@ -299,11 +302,9 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     <div class="menu">
       <button class="btn" id="mBackup">バックアップ(書き出し)<small>登録した護石をテキストにしてコピー</small></button>
       <button class="btn" id="mSim">エクスポート(泣シミュ用)<small>「,スロット,スキル1,ポイント,スキル2,ポイント」の形式で書き出し</small></button>
+      <button class="btn" id="mSimIn">インポート(泣シミュ用)<small>「,スロット,スキル1,ポイント,スキル2,ポイント」の形式から登録</small></button>
       <button class="btn" id="mRestore">復元(読み込み)<small>バックアップやコピーしたテキストから登録</small></button>
       <button class="btn del" id="mDelAll">すべて削除<small>直後なら元に戻せます</small></button>
-      <button class="btn" id="mLogOn"></button>
-      <button class="btn" id="mLogExp"></button>
-      <button class="btn del" id="mLogDel">読み取り記録を消す</button>
       <button class="btn" data-close style="text-align:center">閉じる</button>
     </div>
   </div>
@@ -312,6 +313,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   <div class="card">
     <h2 id="dTitle"></h2>
     <p class="note" id="dNote"></p>
+    <label class="dtype" id="dTypeRow" hidden>レア<select id="dType"></select></label>
     <textarea id="dText" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
     <div class="err" id="dErr" style="margin:8px 0 0"></div>
     <div class="acts" id="dActs"></div>
@@ -430,7 +432,6 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   for (const id of ['#menuSheet', '#dataSheet']) $(id).addEventListener('click', e => { if (e.target.id === id.slice(1) || e.target.closest('[data-close]')) closeS(id); });
   $('#moreBtn').addEventListener('click', () => {
     $('#mDelAll').disabled = !list.length; $('#mBackup').disabled = !list.length; $('#mSim').disabled = !list.length;
-    if (typeof refreshLogMenu === 'function') refreshLogMenu();
     openS('#menuSheet');
   });
   function replaceAll(next, msg) {
@@ -440,7 +441,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   $('#mDelAll').addEventListener('click', () => { closeS('#menuSheet'); replaceAll([], 'すべて削除しました'); });
 
   function dataSheet(title, note, text, ro, acts) {
-    $('#dTitle').textContent = title; $('#dNote').textContent = note;
+    $('#dTitle').textContent = title; $('#dNote').textContent = note; $('#dTypeRow').hidden = true;
     const ta = $('#dText'); ta.value = text; ta.readOnly = ro; $('#dErr').textContent = '';
     const box2 = $('#dActs'); box2.textContent = '';
     const sp = document.createElement('span'); sp.className = 'sp'; box2.append(sp);
@@ -478,6 +479,41 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
       }],
       ['コピー', 'pri', async () => { const ok = await copyText(text); toast(ok ? 'コピーしました' : 'コピーできませんでした'); if (ok) closeS('#dataSheet'); }],
     ]);
+  });
+  // 泣シミュ用の取り込み。レアは記録されていないので、まとめて選んでもらう
+  $('#dType').innerHTML = TYPES.map(t => `<option value="${t}">${t}の護石</option>`).join('');
+  function parseSim(text, type) {
+    const items = []; let bad = 0;
+    for (const line of text.split(/\r?\n/)) {
+      if (!line.trim()) continue;
+      let c = line.split(/[,，\t]/).map(x => x.trim());
+      if (c[0] === '') c = c.slice(1);
+      while (c.length && c[c.length - 1] === '') c.pop();
+      const t = clean({ type, slot: c[0], s1: c[1], v1: c[2], s2: c[3] || '', v2: c[4] });
+      if (t && (c.length === 3 || c.length === 5)) items.push(t); else bad++;
+    }
+    return { items, bad };
+  }
+  $('#mSimIn').addEventListener('click', () => {
+    const run = how => {
+      const { items, bad } = parseSim($('#dText').value, $('#dType').value);
+      if (!items.length) { $('#dErr').textContent = '読み込める護石が見つかりませんでした'; return; }
+      let add = items, dup = 0;
+      if (how === 'add') {   // すでに登録済みの護石(レア以外が同じ)は重ねて追加しない
+        const k = t => [t.s1, t.v1, t.s2, t.s2 ? t.v2 : '', t.slot].join('|'), have = {};
+        for (const t of list) have[k(t)] = (have[k(t)] || 0) + 1;
+        add = items.filter(t => { if (have[k(t)] > 0) { have[k(t)]--; dup++; return false; } return true; });
+      }
+      closeS('#dataSheet');
+      const note = [bad ? `読めない行${bad}件` : '', dup ? `登録済み${dup}件` : ''].filter(Boolean).join('・');
+      replaceAll(how === 'add' ? list.concat(add) : add, `${add.length}個を${how === 'add' ? '追加' : '読み込み'}しました${note ? `(${note}はスキップ)` : ''}`);
+    };
+    dataSheet('インポート(泣シミュ用)', '「,2,納刀研磨,10,回避距離,4」のような1行1個のテキストを貼り付けてください。レアは記録されていないので、下で選んだレアで登録します。', '', false, [
+      ['キャンセル', '', () => closeS('#dataSheet')],
+      ['置き換え', '', () => run('replace')],
+      ['追加', 'pri', () => run('add')],
+    ]);
+    $('#dTypeRow').hidden = false;
   });
   function clean(t) {
     if (!t || typeof t !== 'object') return null;
@@ -578,7 +614,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   $('#sRows').addEventListener('click', e => { const row = e.target.closest('.r.item'); if (row) openSheet(+row.dataset.i); });
 
   /* ---------- 護石読取 ---------- */
-  const R = { ready: null, worker: null, stream: null, loopOn: false, k: 0, recent: [], last: null,
+  const R = { ready: null, worker: null, stream: null, loopOn: false, k: 0, 
     passes: [{ th: 0, w: 320 }, { th: 0, w: 180, line: true }, { th: 160, w: 400 }, { th: 190, w: 200, line: true }, { th: 0, w: 220, line: true }, { th: 135, w: 300 }, { th: 175, w: 180, line: true }, { th: 185, w: 160, line: true }] };
   let votes, locks, rr, lastReg = '';
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -851,8 +887,6 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     const nm = await ocr(cropBin(src, sw, sh, fr, 0.12, 0.0, 0.6, 0.27, th, Math.round(ps.w * 0.8)), 7);
     const sl = countSlots(slotMask(src, sw, sh, fr, th > 0 ? 0.3 + (th - 130) / 200 : 0.45));
     if (window.__mhxxLog) window.__mhxxLog.push({ ps, lines, vv, nm, sl });
-    R.recent.push({ ps, lines, vv: vv.trim(), nm: nm.trim(), sl, ic: iconType(src, sw, sh, fr) }); if (R.recent.length > 10) R.recent.shift();
-    R.last = { src, sw, sh, fr };
     let got = 0;
     // 票は一番近いスキルだけに入れる(同点なら全部)。2位以下は候補ボタン用に別で数える
     lines.forEach((l, i) => {
@@ -970,7 +1004,6 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     e.preventDefault();
     const t = curT();
     if (!t.s1) { $('#rErr').textContent = 'スキル1が空です'; return; }
-    try { recordRead(t); } catch (er) {}
     list.push(t); save(); render();
     toast(`登録しました(${desc(t)})`);
     lastReg = keyOf(t);
@@ -987,7 +1020,6 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     votes.autoDone = true;
     if (!t.s1) { votes.autoDone = false; return; }
     if (keyOf(t) === lastReg) { votes.autoMsg = '直前に登録したものと同じなので登録しませんでした'; showR(); return; }
-    try { recordRead(t); } catch (er) {}
     list.push(t); save(); render(); lastReg = keyOf(t);
     votes.autoMsg = `自動登録しました・次の護石を映してください`;
     showR();
@@ -998,58 +1030,8 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     });
   }
 
-  /* 読み取り記録(デバッグ用) */
-  const LOG_KEY = 'mhxx-readlog-v1', LOG_ON = 'mhxx-readlog-on', LOG_MAX = 40;
-  const logOn = () => { try { return localStorage.getItem(LOG_ON) !== '0'; } catch (e) { return false; } };
-  const loadLog = () => { try { return JSON.parse(localStorage.getItem(LOG_KEY)) || []; } catch (e) { return []; } };
-  function cropJpeg(L) {
-    if (!L) return '';
-    const { src, sw, sh, fr } = L, x0 = Math.max(0, fr.x - 0.04 * fr.w), y0 = Math.max(0, fr.y - 0.08 * fr.h);
-    const w = Math.min(sw - x0, fr.w * 1.16), h = Math.min(sh - y0, fr.h * 1.16), W = Math.min(640, Math.round(w)), H = Math.round(h * W / w);
-    const c = document.createElement('canvas'); c.width = W; c.height = H;
-    c.getContext('2d').drawImage(src, x0, y0, w, h, 0, 0, W, H);
-    return c.toDataURL('image/jpeg', 0.75);
-  }
-  function recordRead(t) {
-    if (!logOn()) return;
-    const top = o => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => [k, Math.round(v * 100) / 100]);
-    const nsk = +(best(votes.nsk).k || 2);
-    const auto = { type: best(votes.type).k, s1: best(votes.s[0]).k, v1: best(vOf(0)).k, s2: nsk >= 2 ? best(votes.s[1]).k : '', v2: nsk >= 2 ? best(vOf(1)).k : '', slot: best(votes.slot).k };
-    const e = {
-      time: new Date().toLocaleString('ja-JP'), mode: cam.dataset.m, reads: votes.n, frozen: !!votes.frozen,
-      saved: t, auto, edited: Object.keys(locks),
-      cands: { type: top(votes.type), s1: top(votes.s[0]), s2: top(votes.s[1]), v1: top(votes.v[0]), v2: top(votes.v[1]), slot: top(votes.slot) },
-      raw: R.recent.slice(-8), frame: R.last ? { w: R.last.sw, h: R.last.sh, fr: R.last.fr } : null, img: cropJpeg(R.last),
-    };
-    let log = loadLog(); log.push(e);
-    while (log.length > LOG_MAX) log.shift();
-    for (;;) {   // 容量オーバーなら古いものから消す
-      try { localStorage.setItem(LOG_KEY, JSON.stringify(log)); break; }
-      catch (er) { if (log.length <= 1) break; log.shift(); }
-    }
-  }
-  function refreshLogMenu() {
-    const n = loadLog().length;
-    $('#mLogOn').textContent = `読み取り記録:${logOn() ? 'オン' : 'オフ'}`;
-    const sm = document.createElement('small'); sm.textContent = '登録するたびに、切り抜き画像と読み取り結果を端末に記録(最新40件)'; $('#mLogOn').append(sm);
-    $('#mLogExp').textContent = `読み取り記録を書き出す(${n}件)`;
-    const sm2 = document.createElement('small'); sm2.textContent = 'ファイルとして保存。不具合の調査用'; $('#mLogExp').append(sm2);
-    $('#mLogExp').disabled = !n; $('#mLogDel').disabled = !n;
-  }
-  $('#mLogOn').addEventListener('click', () => { try { localStorage.setItem(LOG_ON, logOn() ? '0' : '1'); } catch (e) {} refreshLogMenu(); });
-  $('#mLogDel').addEventListener('click', () => { try { localStorage.removeItem(LOG_KEY); } catch (e) {} refreshLogMenu(); toast('読み取り記録を消しました'); });
-  $('#mLogExp').addEventListener('click', async () => {
-    const data = { app: 'mhxx-talisman-memo', kind: 'readlog', exported: new Date().toISOString(), ua: navigator.userAgent, screen: [screen.width, screen.height, devicePixelRatio], entries: loadLog() };
-    const text = JSON.stringify(data), d = new Date(), pad2 = x => String(x).padStart(2, '0');
-    const name = `mhxx-readlog-${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}.json`;
-    const file = new File([text], name, { type: 'application/json' });
-    try {   // iPhoneでは共有シートから「ファイルに保存」できる
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; }
-    } catch (e) { if (e && e.name === 'AbortError') return; }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name;
-    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    toast('読み取り記録を書き出しました');
-  });
+  // 以前の「読み取り記録」のデータが残っていれば消す
+  try { localStorage.removeItem('mhxx-readlog-v1'); localStorage.removeItem('mhxx-readlog-on'); } catch (e) {}
 
   /* カメラ */
   const video = $('#video'), cam = $('#cam');
