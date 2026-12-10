@@ -118,7 +118,8 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
 
 #toast{position:fixed;z-index:20;left:50%;bottom:calc(140px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
   background:#222;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;display:flex;gap:14px;align-items:center;
-  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100% - 32px)}
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100% - 32px);width:max-content}
+#toastMsg{white-space:pre-line}
 #toast.show{opacity:1;transform:translateX(-50%);pointer-events:auto}
 #toast button{color:#7fe3d6;font-weight:700;min-height:32px;white-space:nowrap;flex:none}
 /* 護石読取 */
@@ -1024,7 +1025,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     if (!t.s1) { $('#rErr').textContent = 'スキル1が空です'; return; }
     const bad = skBad(t); if (bad) { $('#rErr').textContent = `「${bad}」というスキルはありません。候補から選んでください`; return; }
     list.push(t); save(); render();
-    toast(`登録しました(${desc(t)})`);
+    toast(`登録しました\n${desc(t)}`);
     lastReg = keyOf(t);
     const keepType = t.type; resetRead(); rr.type = keepType; $('#rType').value = keepType;
   });
@@ -1043,7 +1044,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     votes.autoMsg = `自動登録しました・次の護石を映してください`;
     showR();
     if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {}
-    toast(`自動登録しました(${desc(t)})`, '取り消す', () => {
+    toast(`自動登録しました\n${desc(t)}`, '取り消す', () => {
       const i = list.lastIndexOf(t); if (i >= 0) { list.splice(i, 1); save(); render(); }
       lastReg = ''; const keep = $('#rType').value; resetRead(); rr.type = keep; $('#rType').value = keep;
     });
