@@ -124,7 +124,9 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
 /* 護石読取 */
 .rd{flex:1;min-height:0;overflow-y:auto;background:var(--bg)}
 .cam{position:relative;background:#0b0c0e;aspect-ratio:2.35;overflow:hidden;touch-action:none}
-.cam video{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none}
+.cam video{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;opacity:0;pointer-events:none}
+.cam .vprev{position:absolute;inset:0;width:100%;height:100%;display:none}
+.cam[data-m=cam] .vprev{display:block}
 .cam .pimg{position:absolute;inset:0;width:100%;height:100%}
 .cam .pimg{object-fit:contain;-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .cam[data-m=photo] video,.cam[data-m=cam] .pimg,.cam[data-m=idle] video,.cam[data-m=idle] .pimg{display:none}
@@ -217,6 +219,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     <div class="rd">
       <div class="cam" id="cam" data-m="idle">
         <video id="video" playsinline muted autoplay></video>
+        <canvas id="vprev" class="vprev"></canvas>
         <img class="pimg" id="pimg" alt="" draggable="false">
         <div class="guide" id="guide">
           <i style="top:30%"></i><i style="top:59%"></i><i style="top:79%"></i>
@@ -979,7 +982,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
       const ok = votes.frozen || !votes.batch && votes.n >= 6 && fieldOk('s1', votes.s[0]) && fieldOk('v1', votes.v[0]) && fieldOk('slot', votes.slot) && (!need2 || (fieldOk('s2', votes.s[1]) && fieldOk('v2', votes.v[1])));
       const dup = lastReg && keyOf({ type: rr.type, s1: rr.s1, v1: rr.v1, s2: nsk >= 2 ? rr.s2 : '', v2: rr.v2, slot: rr.slot }) === lastReg;
       if (ok && !votes.frozen) { votes.frozen = true; votes.curKey = cur; votes.curV = [rr.v1].concat(nsk >= 2 ? [rr.v2] : []).join('|'); }
-      $('#rcInfo').textContent = votes.autoMsg ? votes.autoMsg : votes.frozen ? `確定・登録できます${dup ? '(登録済みと同じ内容)' : ''}` : `${votes.n}回読み取り中…${dup ? '・登録済みと同じ内容' : ''}`;
+      $('#rcInfo').textContent = votes.autoMsg ? votes.autoMsg : votes.frozen ? `確定・登録できます${dup ? '(登録済みと同じ内容)' : ''}` : `読み取り中…${dup ? '(登録済みと同じ内容)' : ''}`;
       if (!votes.frozen) { votes.curKey = cur; votes.curV = [rr.v1].concat(nsk >= 2 ? [rr.v2] : []).join('|'); }
       $('#rc').classList.toggle('frozen', !!votes.frozen);
     }
@@ -1059,17 +1062,38 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     video.srcObject = R.stream;
     try { await video.play(); } catch (e) {}
     cam.dataset.m = 'cam'; $('#camBtn').textContent = '停止';
-    setupFocus();
+    setupFocus(); drawPrev();
     $('.rd').scrollTop = 0;
     setStatus('護石の欄を画面に入れてください。位置は自動で探します');
     loadTess().then(() => setStatus('護石の欄を映すと自動で読み取ります')).catch(() => {});
     loop();
   }
   // ピント合わせを自動(連続)にできる端末ではそうする
+  // ピントが合う距離まで離しても護石の欄が大きく見えるよう、2倍にズームして表示する
+  // (カメラのズームが使える端末はカメラ側で、使えない端末は表示だけ拡大)
+  const ZOOM = 2;
   function setupFocus() {
     const tr = R.stream && R.stream.getVideoTracks()[0];
     let cap = null; try { cap = tr && tr.getCapabilities && tr.getCapabilities(); } catch (e) {}
-    try { if (cap && cap.focusMode && cap.focusMode.includes('continuous')) tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {}); } catch (e) {}
+    R.dz = ZOOM;
+    const adv = {};
+    if (cap && cap.focusMode && cap.focusMode.includes('continuous')) adv.focusMode = 'continuous';
+    if (cap && cap.zoom && cap.zoom.max >= ZOOM) { adv.zoom = Math.max(cap.zoom.min || 1, ZOOM); R.dz = 1; }
+    if (Object.keys(adv).length) try { tr.applyConstraints({ advanced: [adv] }).catch(() => { R.dz = ZOOM; }); } catch (e) { R.dz = ZOOM; }
+  }
+  // 映像は<video>をそのまま見せず、キャンバスに描く(iPhoneで表示がずれる・左右に余白が出るのを防ぐ)
+  const vprev = $('#vprev');
+  function drawPrev() {
+    if (!R.stream || cam.dataset.m !== 'cam') return;
+    const c = coverInfo();
+    if (c) {
+      const dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(c.cr.width * dpr), H = Math.round(c.cr.height * dpr);
+      if (vprev.width !== W || vprev.height !== H) { vprev.width = W; vprev.height = H; }
+      const x = vprev.getContext('2d');
+      x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      try { x.drawImage(video, c.ox, c.oy, c.vw * c.sc, c.vh * c.sc); } catch (e) {}
+    }
+    requestAnimationFrame(drawPrev);
   }
   function stopCam() {
     if (R.stream) for (const t of R.stream.getTracks()) t.stop();
@@ -1083,7 +1107,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   function coverInfo() {
     const vw = video.videoWidth, vh = video.videoHeight, cr = cam.getBoundingClientRect();
     if (!vw || !cr.width) return null;
-    const sc = Math.max(cr.width / vw, cr.height / vh);
+    const sc = Math.max(cr.width / vw, cr.height / vh) * (R.dz || 1);
     return { vw, vh, cr, sc, ox: (cr.width - vw * sc) / 2, oy: (cr.height - vh * sc) / 2 };
   }
   function layoutVideo() {
