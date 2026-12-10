@@ -337,6 +337,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   // スキル名はリストにあるものだけ。全角・半角や大文字・小文字の違いはリストの表記にそろえる
   const skKey = x => String(x || '').normalize('NFKC').replace(/\s/g, '').toUpperCase();
   const SKMAP = new Map(SKILLS.map(k => [skKey(k), k]));
+  SKMAP.set(skKey('切れ味'), '斬れ味');   // よくある書き間違い
   const skillName = x => SKMAP.get(skKey(x)) || null;
   $('#fType').innerHTML = TYPES.map(t => `<option value="${t}">${t}の護石</option>`).join('');
 
@@ -983,7 +984,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
       const need2 = nsk >= 2 || Object.keys(votes.v[1]).length > 0;   // 2つ目の数値が見えていればスキル2も必要
       const ok = votes.frozen || !votes.batch && votes.n >= 6 && fieldOk('s1', votes.s[0]) && fieldOk('v1', votes.v[0]) && fieldOk('slot', votes.slot) && (!need2 || (fieldOk('s2', votes.s[1]) && fieldOk('v2', votes.v[1])));
       const dup = lastReg && keyOf({ type: rr.type, s1: rr.s1, v1: rr.v1, s2: nsk >= 2 ? rr.s2 : '', v2: rr.v2, slot: rr.slot }) === lastReg;
-      if (ok && !votes.frozen) { votes.frozen = true; votes.curKey = cur; votes.curV = [rr.v1].concat(nsk >= 2 ? [rr.v2] : []).join('|'); }
+      if (ok && !votes.frozen) { votes.frozen = true; votes.curR = { s1: rr.s1, s2: nsk >= 2 ? rr.s2 : '', v1: rr.v1, v2: nsk >= 2 ? rr.v2 : '', slot: rr.slot }; votes.curKey = cur; votes.curV = [rr.v1].concat(nsk >= 2 ? [rr.v2] : []).join('|'); }
       $('#rcInfo').textContent = votes.autoMsg ? votes.autoMsg : votes.frozen ? `確定・登録できます${dup ? '(登録済みと同じ内容)' : ''}` : `読み取り中…${dup ? '(登録済みと同じ内容)' : ''}`;
       if (!votes.frozen) { votes.curKey = cur; votes.curV = [rr.v1].concat(nsk >= 2 ? [rr.v2] : []).join('|'); }
       $('#rc').classList.toggle('frozen', !!votes.frozen);
@@ -996,6 +997,18 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     if (Object.keys(locks).length) return false;
     // スキルポイントは読み間違いが少ないので、2回続けて今の結果と違う数字なら別の護石とみなす
     if (votes.n >= 3 && vh.length >= 2 && vh[vh.length - 1] === vh[vh.length - 2] && votes.curV && vh[vh.length - 1] !== votes.curV) return true;
+    // 項目ごとに見て、どれかが続けて今の結果と違う値で読めたら別の護石とみなす
+    // (スキルポイントが同じでスキル名だけ違う護石に切り替えたときも気づけるように)
+    const base = votes.frozen && votes.curR;
+    if (base) {
+      const need = 3;
+      for (const k of ['s1', 's2', 'v1', 'v2', 'slot']) {
+        const a = votes.fh[k], n = k === 'slot' ? need + 1 : need;
+        if (a.length < n) continue;
+        const l = a.slice(-n);
+        if (l.every(x => x === l[0]) && l[0] !== String(base[k] ?? '')) return true;
+      }
+    }
     if (votes.n < 5 || h.length < 3) return false;
     const last = h.slice(-3);
     return last[0] === last[1] && last[1] === last[2] && last[0] !== votes.curKey && last[0].split('|')[0] !== '';
@@ -1074,7 +1087,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   // ピント合わせを自動(連続)にできる端末ではそうする
   // ピントが合う距離まで離しても護石の欄が大きく見えるよう、2倍にズームして表示する
   // (カメラのズームが使える端末はカメラ側で、使えない端末は表示だけ拡大)
-  const ZOOM = 2;
+  const ZOOM = window.MHXX_ZOOM || 2;
   function setupFocus() {
     const tr = R.stream && R.stream.getVideoTracks()[0];
     let cap = null; try { cap = tr && tr.getCapabilities && tr.getCapabilities(); } catch (e) {}
