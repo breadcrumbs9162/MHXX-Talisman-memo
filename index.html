@@ -771,9 +771,18 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   const nz = s => s.normalize('NFKC').replace(/[・･\s]/g, '');
   const cleanS = s => nz(s).replace(/[^ぁ-ヿ一-鿿A-Za-z]/g, '');
   const SKN = SKILLS.map(nz);
+  // ほかのスキル名にほとんど出てこない字(「細菌学」の「学」など)が合っていれば、残りが崩れていても候補に残す
+  const CH = new Map();
+  SKN.forEach((k, i) => { for (const c of new Set(k)) { if (!CH.has(c)) CH.set(c, []); CH.get(c).push(i); } });
   function topSkills(s) {
     if (!s || /^[ー一]+$/.test(s)) return [];
-    return SKN.map((k, i) => [SKILLS[i], 1 - lev(s, k) / Math.max(s.length, k.length)]).filter(x => x[1] >= 0.34).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const rare = {};
+    for (const c of new Set(s)) { const a = CH.get(c); if (a && a.length <= 2 && !'ー一・'.includes(c)) for (const i of a) rare[i] = (rare[i] || 0) + 1; }
+    return SKN.map((k, i) => {
+      let v = 1 - lev(s, k) / Math.max(s.length, k.length);
+      if (rare[i] && Math.abs(s.length - k.length) <= 1) v = Math.max(v, Math.min(0.6, 0.4 + 0.1 * (rare[i] - 1)));
+      return [SKILLS[i], v];
+    }).filter(x => x[1] >= 0.34).sort((a, b) => b[1] - a[1]).slice(0, 3);
   }
   // 「○属性攻撃」は頭の1文字(火・水・氷・雷・龍)を読み違えやすいので、頭の字だけで属性を決める
   const ELEMS = ['火', '水', '氷', '雷', '龍'];
@@ -781,7 +790,8 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     水: { 水: 0.55, 氷: 0.45 }, ホ: { 水: 0.6, 氷: 0.4 }, 小: { 水: 0.6, 氷: 0.4 }, 木: { 水: 0.6, 氷: 0.4 },
     氷: { 氷: 1 }, 束: { 氷: 1 }, 永: { 氷: 0.7, 水: 0.3 }, 求: { 氷: 0.8, 水: 0.2 }, 泳: { 氷: 0.7, 水: 0.3 }, 玖: { 氷: 0.6 },
     雷: { 雷: 1 }, 電: { 雷: 1 }, 雪: { 雷: 0.8 }, 雲: { 雷: 0.8 }, 需: { 雷: 0.8 }, 霊: { 雷: 0.8 },
-    龍: { 龍: 1 }, 竜: { 龍: 1 }, 能: { 龍: 1 }, 航: { 龍: 1 }, 枕: { 龍: 1 }, 静: { 龍: 0.8 }, 籠: { 龍: 1 }, 襲: { 龍: 0.8 }, 対: { 龍: 0.6 }, 計: { 龍: 0.6 }, 筐: { 龍: 0.6 } };
+    龍: { 龍: 1 }, 竜: { 龍: 1 }, 能: { 龍: 1 }, 航: { 龍: 1 }, 枕: { 龍: 1 }, 静: { 龍: 0.8 }, 籠: { 龍: 1 }, 襲: { 龍: 0.8 }, 対: { 龍: 0.6 }, 計: { 龍: 0.6 }, 筐: { 龍: 0.6 }, 証: { 龍: 0.6 }, 旗: { 龍: 0.6 }, 壮: { 龍: 0.5 },
+    富: { 雷: 0.8 }, 寺: { 雷: 0.6 }, 置: { 雷: 0.6 }, 言: { 雷: 0.5 } };
   const ssim = (a, b) => 1 - lev(a, b) / Math.max(a.length, b.length, 1);
   // 戻り値: null(属性攻撃ではない) / [[スキル名, 重み], ...]
   function elemVotes(l, ts) {
@@ -794,11 +804,13 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     if (!(topFam && fam >= 0.25) && !(fam >= 0.5 && /性/.test(l)) && !head) return null;
     const w = Math.max(fam, 0.6), m = ELC[l[0]];
     if (m) return Object.entries(m).map(([e, f]) => [e + '属性攻撃', w * f]);
-    if (l.length <= 4) return [['属性攻撃', w]];
-    return [];   // 属性の字が読めない: 票は入れない
+    // 4文字なら「属性攻撃」。ただし頭の1文字が抜けただけのこともあるので弱めに
+    if (l.length <= 4) return [['属性攻撃', w * 0.8]];
+    // 属性の字が読めない: どれかの属性ではあるので、5属性に少しずつ入れる(「属性攻撃」に負けないように)
+    return ELEMS.map(e => [e + '属性攻撃', w * 0.45]);
   }
   // アイコンの色(色相)からレアを推定
-  const HUES = [['天', 308], ['伝説', 18], ['英雄', 205], ['龍', 346], ['王', 239], ['女王', 117], ['騎士', 55], ['闘士', 280]];
+  const HUES = [['天', 310], ['伝説', 22], ['英雄', 202], ['龍', 350], ['王', 238], ['女王', 118], ['騎士', 58], ['闘士', 262]];
   const icC = document.createElement('canvas');
   function iconType(src, sw, sh, fr) {
     const x0 = Math.max(0, fr.x + 0.01 * fr.w), y0 = Math.max(0, fr.y), w = Math.min(sw - x0, 0.13 * fr.w), h = Math.min(sh - y0, 0.28 * fr.h);
@@ -806,9 +818,15 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     icC.width = 40; icC.height = 40;
     const x = icC.getContext('2d', { willReadFrequently: true }); x.drawImage(src, x0, y0, w, h, 0, 0, 40, 40);
     const d = x.getImageData(0, 0, 40, 40).data; let sx = 0, sy = 0, n = 0;
+    // 部屋の明るさで色の濃さが変わるので、アイコンの中で色の濃い方の画素だけを使う
+    const sats = [];
+    for (let i = 0; i < d.length; i += 4) { const mx = Math.max(d[i], d[i + 1], d[i + 2]) / 255, mn = Math.min(d[i], d[i + 1], d[i + 2]) / 255; if (mx >= 0.35) sats.push(mx ? (mx - mn) / mx : 0); }
+    if (sats.length < 8) return null;
+    sats.sort((a, b) => a - b);
+    const sth = Math.max(0.12, 0.75 * sats[Math.floor(sats.length * 0.9)]);
     for (let i = 0; i < d.length; i += 4) {
       const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0;
-      if (sat < 0.3 || mx < 0.4) continue;
+      if (sat < sth || mx < 0.35) continue;
       let hh = mx === r ? ((g - b) / (mx - mn)) % 6 : mx === g ? (b - r) / (mx - mn) + 2 : (r - g) / (mx - mn) + 4;
       hh = (hh * 60 + 360) % 360; sx += Math.cos(hh * Math.PI / 180); sy += Math.sin(hh * Math.PI / 180); n++;
     }
@@ -816,7 +834,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     const hue = (Math.atan2(sy, sx) * 180 / Math.PI + 360) % 360;
     let bestT = null, bd = 99;
     for (const [t, c] of HUES) { const dd = Math.min(Math.abs(hue - c), 360 - Math.abs(hue - c)); if (dd < bd) { bd = dd; bestT = t; } }
-    return bd <= 12 ? bestT : null;
+    return bd <= 15 ? bestT : null;
   }
   const TCONF = { 天: '天', 大: '天', 夫: '天', 伝: '伝説', 説: '伝説', 英: '英雄', 雄: '英雄', 龍: '龍', 竜: '龍', 城: '城塞', 塞: '城塞', 騎: '騎士', 闘: '闘士', 兵: '兵士', 女: '女王', 王: '王' };
   function typeOf(t) {
@@ -847,15 +865,20 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
       if (b > 140 && b - r > 60 && b - g > 40) { m[p] = 1; rows[(p / W) | 0]++; }
     }
     const mx = Math.max(...rows); if (mx < 5) return null;
+    const all = [];
     for (const frac of [0.25, 0.4, 0.55, 0.7]) {
       const bands = [];
       for (let y = 0; y < H; y++) {
         if (rows[y] <= Math.max(3, mx * frac)) continue;
         const y0 = y; let sum = 0, xa = W, xb = 0;
+        const col = new Uint8Array(W);
         for (; y < H && rows[y] > Math.max(3, mx * frac); y++) {
           sum += rows[y];
-          for (let xx = 0; xx < W; xx++) if (m[y * W + xx]) { if (xx < xa) xa = xx; if (xx > xb) xb = xx; }
+          for (let xx = 0; xx < W; xx++) if (m[y * W + xx]) { col[xx] = 1; if (xx < xa) xa = xx; }
         }
+        // 右端は、左端から続く文字のかたまりの終わり(離れた位置の青い線などは含めない)
+        const gap = Math.max(4, (y - y0) * 1.2);
+        for (let xx = xa, last = xa; xx < W && xx - last <= gap; xx++) if (col[xx]) { last = xx; xb = xx; }
         bands.push({ y0, y1: y - 1, sum, xa, xb });
       }
       const cands = [];
@@ -869,24 +892,37 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
         const cut = Math.min(a.xa, b.xa) <= 2, x0 = cut ? Math.min(Math.min(a.xa, b.xa), xr - LBL_K * sp) : Math.min(a.xa, b.xa);
         cands.push({ sc: a.sum + b.sum, fr: { x: rg.x + x0 / s, y: rg.y + (c1 - 0.49 * h) / s, w: w / s, h: h / s, k: (xr - Math.min(a.xa, b.xa)) / sp, cut } });
       }
-      if (cands.length) {
-        // 護石の欄が2つ映っているとき: 枠の中心に近い方 / 写真では下の方(選択中の護石)
-        const ctr = c => ({ x: c.fr.x + c.fr.w / 2, y: c.fr.y + c.fr.h / 2 });
-        const strong = cands.filter(c => c.sc >= 0.5 * Math.max(...cands.map(d => d.sc)));
-        if (pick && pick.x != null) strong.sort((p, q) => Math.hypot(ctr(p).x - pick.x, ctr(p).y - pick.y) - Math.hypot(ctr(q).x - pick.x, ctr(q).y - pick.y));
-        else if (pick === 'low') strong.sort((p, q) => q.fr.y - p.fr.y);
-        else strong.sort((p, q) => q.sc - p.sc);
-        return strong[0].fr;
+      // しきい値を変えて見つかった候補を集める(同じ欄は1つにまとめる)
+      for (const c of cands) {
+        const o = all.find(d => Math.abs(d.fr.y - c.fr.y) < 0.3 * c.fr.h && Math.abs(d.fr.x - c.fr.x) < 0.3 * c.fr.w);
+        if (!o) all.push(c); else if (c.sc > o.sc) Object.assign(o, c);
       }
     }
-    return null;
+    if (window.__locDbg) window.__locDbg = all.map(c => ({ sc: c.sc, ...c.fr }));
+    if (!all.length) return null;
+    const ctr = c => ({ x: c.fr.x + c.fr.w / 2, y: c.fr.y + c.fr.h / 2 });
+    let strong = all.filter(c => c.sc >= 0.35 * Math.max(...all.map(d => d.sc)));
+    // 装備変更の画面では「今の護石(上)」と「選んでいる護石(下)」が縦に2つ並ぶ。並んでいたら下を読む
+    const low = strong.filter(c => strong.some(u => u !== c && u.fr.y < c.fr.y - 0.6 * c.fr.h && Math.abs(u.fr.x - c.fr.x) < 0.25 * c.fr.w));
+    if (low.length) strong = low;
+    if (pick && pick.x != null) strong.sort((p, q) => Math.hypot(ctr(p).x - pick.x, ctr(p).y - pick.y) - Math.hypot(ctr(q).x - pick.x, ctr(q).y - pick.y));
+    else if (pick === 'low') strong.sort((p, q) => q.fr.y - p.fr.y);
+    else strong.sort((p, q) => q.sc - p.sc);
+    return strong[0].fr;
   }
   async function readOnce(src, sw, sh, fr, ps) {
     const th = ps.th;
     const vv = await ocr(cropBin(src, sw, sh, fr, 0.82, 0.33, 1.08, 0.83, th > 0 ? th : 160, 220), 6, '+-0123456789');
     // 行ごとに数値を取る。符号が読めなかった数値は null(行があることだけ使う)
-    const vrows = vv.split('\n').map(l => /([+-]?)\s*(\d{1,2})/.exec(l)).filter(m => m && +m[2] && +m[2] <= 20).slice(0, 2);
-    const vals = vrows.map(m => (m[1] === '-' ? -1 : m[1] === '+' ? 1 : null) === null ? null : (m[1] === '-' ? -1 : 1) * +m[2]);
+    let vrows = vv.split('\n').map(l => /([+-]?)\s*(\d{1,2})/.exec(l)).filter(m => m && +m[2] && +m[2] <= 20).slice(0, 2);
+    let vals = vrows.map(m => (m[1] === '-' ? -1 : m[1] === '+' ? 1 : null) === null ? null : (m[1] === '-' ? -1 : 1) * +m[2]);
+    // 数値が1つしか読めなかったとき: 上の行が空で下の行にだけ字があれば、それはスキル2の数値
+    if (vals.length === 1) {
+      const ink = (y0, y1) => { const c = cropBin(src, sw, sh, fr, 0.84, y0, 1.0, y1, th > 0 ? th : 160, 120), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 128) n++; return n; };
+      const a = ink(0.39, 0.60), b = ink(0.60, 0.81);
+      if (b > 20 && a < 0.25 * b) { const v2 = [], r2 = []; v2[1] = vals[0]; r2[1] = vrows[0]; vals = v2; vrows.length = 0; vrows[1] = r2[1]; }
+      else if (a > 20 && b > 0.3 * a) { vals = []; vrows = []; }   // 2行とも字があるのに1つしか読めない: どちらの数値か分からないので使わない
+    }
     let lines;
     if (ps.line) {   // 1行ずつ読む(どの行か確定する)
       const a = await ocr(cropBin(src, sw, sh, fr, 0.45, 0.39, 0.78, 0.60, th, ps.w), 7);
@@ -910,15 +946,18 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
       for (const [k, w] of ts) { if (w >= mx - 1e-6) { add(votes.s[i], k, w * w); got++; } add(votes.alt[i], k, w); }
     });
     // 龍と城塞はアイコンの色が同じ。「の」の前の文字数(1文字=龍 / 2文字=城塞)で見分ける
-    const ic = iconType(src, sw, sh, fr), pl = preLen(nm);
+    // 「伝説の」のようにレア名がそのまま読めたときは、アイコンの色より信用する
+    const ty = typeOf(nm), exact = ty && nm.replace(/\s/g, '').includes(ty + 'の');
+    let ic = iconType(src, sw, sh, fr); const pl = preLen(nm);
+    if (exact && ic && ic !== ty && !(ic === '龍' && ty === '城塞')) ic = null;
     if (ic === '龍') { add(votes.type, '龍', 0.6); add(votes.type, '城塞', 0.6); if (pl) add(votes.type, pl === 1 ? '龍' : '城塞', 1); }
-    else if (ic) add(votes.type, ic, 1.2);
+    else if (ic) add(votes.type, ic, pl && pl !== ic.length ? 0.4 : 1.2);   // 「の」の前の文字数と合わないときは弱く
     vals.forEach((v, i) => { if (v !== null) { add(votes.v[i], v); got++; } else add(votes.vu[i], +vrows[i][2]); });   // 符号が読めない数値は、符号つきが1回も読めないときだけ「+」として使う
     const nsk = Math.max(vals.length, ps.line ? 0 : lines.length);
     if (nsk) add(votes.nsk, nsk);
     // 2行目のスキル名がはっきり読めたら、数値が1つしか読めなくても「スキル2あり」の票を少し足す
     if (nsk < 2 && lines[1]) { const t2 = topSkills(lines[1])[0]; if (t2 && t2[1] >= 0.6) add(votes.nsk, 2, 0.5); }
-    const ty = typeOf(nm); if (ty) { add(votes.type, ty, ic && ic !== ty && !(ic === '龍' && ty === '城塞') ? 0.3 : 1); got++; }
+    if (ty) { add(votes.type, ty, exact ? 1.5 : ic && ic !== ty && !(ic === '龍' && ty === '城塞') ? 0.3 : 1); got++; }
     if (lines.some(Boolean) || vals.length) add(votes.slot, sl);
     if (vals.length && vals.every(v => v !== null)) { votes.vh.push(vals.join('|')); if (votes.vh.length > 4) votes.vh.shift(); }
     // 項目ごとの読み取り履歴(読めた回だけ)。「安定」の判定に使う
