@@ -337,7 +337,6 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   // スキル名はリストにあるものだけ。全角・半角や大文字・小文字の違いはリストの表記にそろえる
   const skKey = x => String(x || '').normalize('NFKC').replace(/\s/g, '').toUpperCase();
   const SKMAP = new Map(SKILLS.map(k => [skKey(k), k]));
-  SKMAP.set(skKey('切れ味'), '斬れ味');   // よくある書き間違い
   const skillName = x => SKMAP.get(skKey(x)) || null;
   $('#fType').innerHTML = TYPES.map(t => `<option value="${t}">${t}の護石</option>`).join('');
 
