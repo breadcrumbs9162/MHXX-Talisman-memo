@@ -1018,6 +1018,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     return '';
   }
   const curT = () => { const s1 = $('#rS1').value.trim(), s2 = $('#rS2').value.trim(); return { type: $('#rType').value, s1, v1: rr.v1, s2, v2: s2 ? rr.v2 : 0, slot: rr.slot }; };
+  const regMsg = (head, t) => `${head}(${t.type})\n${t.s1} ${sgn(t.v1)}\n${t.s2 ? t.s2 + ' ' + sgn(t.v2) : 'スキル2なし'}\nスロット ${t.slot}`;
   const desc = t => `${t.type} ${t.s1}${sgn(t.v1)}${t.s2 ? ' ' + t.s2 + sgn(t.v2) : ''} スロ${t.slot}`;
   $('#rc').addEventListener('submit', e => {
     e.preventDefault();
@@ -1025,7 +1026,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     if (!t.s1) { $('#rErr').textContent = 'スキル1が空です'; return; }
     const bad = skBad(t); if (bad) { $('#rErr').textContent = `「${bad}」というスキルはありません。候補から選んでください`; return; }
     list.push(t); save(); render();
-    toast(`登録しました\n${desc(t)}`);
+    toast(regMsg('登録しました', t), null, null, $('#rc'));
     lastReg = keyOf(t);
     const keepType = t.type; resetRead(); rr.type = keepType; $('#rType').value = keepType;
   });
@@ -1044,10 +1045,10 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     votes.autoMsg = `自動登録しました・次の護石を映してください`;
     showR();
     if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {}
-    toast(`自動登録しました\n${desc(t)}`, '取り消す', () => {
+    toast(regMsg('自動登録しました', t), '取り消す', () => {
       const i = list.lastIndexOf(t); if (i >= 0) { list.splice(i, 1); save(); render(); }
       lastReg = ''; const keep = $('#rType').value; resetRead(); rr.type = keep; $('#rType').value = keep;
-    });
+    }, $('#rc'));
   }
 
   // 以前の「読み取り記録」のデータが残っていれば消す
@@ -1249,8 +1250,12 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => setTab(b.dataset.tab));
 
   let toastTimer = 0;
-  function toast(msg, act, fn) {
+  function toast(msg, act, fn, at) {
     $('#toastMsg').textContent = msg;
+    // at を渡すと、その要素の見出しのすぐ下に出す(読み取り結果の上に重ねて表示)
+    const ts = $('#toast').style;
+    if (at) { const r = at.getBoundingClientRect(); ts.top = Math.max(8, r.top + 44) + 'px'; ts.bottom = 'auto'; }
+    else { ts.top = ''; ts.bottom = ''; }
     const b = $('#toastAct'); b.hidden = !act; b.textContent = act || '';
     b.onclick = act ? () => { fn(); $('#toast').classList.remove('show'); } : null;
     $('#toast').classList.add('show');
