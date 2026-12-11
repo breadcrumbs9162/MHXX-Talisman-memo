@@ -655,17 +655,29 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
       setStatus('文字認識の準備中…(初回は少し時間がかかります)');
       const CDN = 'https://cdn.jsdelivr.net/npm/';
       const opts = Object.assign({ workerPath: CDN + 'tesseract.js@7.0.0/dist/worker.min.js', corePath: CDN + 'tesseract.js-core@7.0.0', langPath: CDN + '@tesseract.js-data/jpn@1.0.0/4.0.0_best_int', logger: m => { if (m && typeof m.progress === 'number' && /load|init/i.test(m.status || '')) setStatus(`文字認識の準備中… ${Math.round(m.progress * 100)}%`); } }, window.TESS_OPTS || {});
+      // 端末のCPUが多ければ3つ、そうでなければ2つ
+      const nW = window.TESS_WORKERS || ((navigator.hardwareConcurrency || 2) >= 6 ? 3 : 2);
       R.worker = await Tesseract.createWorker('jpn', 1, opts);
+      putW(R.worker);
+      // 2つ目以降は裏で用意する(準備ができ次第使う)
+      for (let i = 1; i < nW; i++) Tesseract.createWorker('jpn', 1, Object.assign({}, opts, { logger: () => {} })).then(putW).catch(() => {});
       setStatus('');
       return R.worker;
     });
     R.ready.catch(() => { R.ready = null; setStatus('文字認識を読み込めませんでした。通信状態を確認してください'); });
     return R.ready;
   }
+  // 文字認識は複数のワーカーで同時に動かす(空いているワーカーに順番に割り当てる)
+  const freeW = [], waitW = [];
+  const getW = () => freeW.length ? Promise.resolve(freeW.pop()) : new Promise(r => waitW.push(r));
+  const putW = w => { const r = waitW.shift(); if (r) r(w); else freeW.push(w); };
   async function ocr(c, psm, wl) {
-    await R.worker.setParameters({ tessedit_pageseg_mode: String(psm), tessedit_char_whitelist: wl || '' });
-    const r = await R.worker.recognize(c);
-    return (r && r.data && r.data.text) || '';
+    const w = await getW();
+    try {
+      await w.setParameters({ tessedit_pageseg_mode: String(psm), tessedit_char_whitelist: wl || '' });
+      const r = await w.recognize(c);
+      return (r && r.data && r.data.text) || '';
+    } finally { putW(w); }
   }
   // 枠(fr: 元画像のピクセル)に対する相対範囲を切り出し、白文字→黒文字の2値画像にする
   function cropBin(src, sw0, sh0, fr, rx0, ry0, rx1, ry1, th, outW) {
@@ -912,6 +924,13 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
   }
   async function readOnce(src, sw, sh, fr, ps) {
     const th = ps.th;
+    // 数値・スキル名・レア名を同時に読む(レアがもう確定していれば名前は読まない)
+    const tb = Object.entries(votes.type).sort((a, b) => b[1] - a[1]);
+    const needNm = !(tb[0] && tb[0][1] >= 5 && tb[0][1] >= 3 * ((tb[1] && tb[1][1]) || 0));
+    const pNm = needNm ? ocr(cropBin(src, sw, sh, fr, 0.12, 0.0, 0.6, 0.27, th, Math.round(ps.w * 0.8)), 7) : Promise.resolve('');
+    const pA = ps.line ? ocr(cropBin(src, sw, sh, fr, 0.45, 0.39, 0.78, 0.60, th, ps.w), 7) : null;
+    const pB = ps.line ? ocr(cropBin(src, sw, sh, fr, 0.45, 0.60, 0.78, 0.81, th, ps.w), 7) : null;
+    const pSk = ps.line ? null : ocr(cropBin(src, sw, sh, fr, 0.44, 0.33, 0.86, 0.83, th, ps.w), 6);
     const vv = await ocr(cropBin(src, sw, sh, fr, 0.82, 0.33, 1.08, 0.83, th > 0 ? th : 160, 220), 6, '+-0123456789');
     // 行ごとに数値を取る。符号が読めなかった数値は null(行があることだけ使う)
     let vrows = vv.split('\n').map(l => /([+-]?)\s*(\d{1,2})/.exec(l)).filter(m => m && +m[2] && +m[2] <= 20).slice(0, 2);
@@ -925,15 +944,14 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     }
     let lines;
     if (ps.line) {   // 1行ずつ読む(どの行か確定する)
-      const a = await ocr(cropBin(src, sw, sh, fr, 0.45, 0.39, 0.78, 0.60, th, ps.w), 7);
-      const b = await ocr(cropBin(src, sw, sh, fr, 0.45, 0.60, 0.78, 0.81, th, ps.w), 7);
+      const a = await pA, b = await pB;
       lines = [cleanS(a), cleanS(b)].map(l => /^[ー一]*$/.test(l) ? '' : l);
     } else {         // まとめて読む。行数が足りないときは、どの行か分からないので使わない
-      const sk = await ocr(cropBin(src, sw, sh, fr, 0.44, 0.33, 0.86, 0.83, th, ps.w), 6);
+      const sk = await pSk;
       lines = sk.split('\n').map(l => cleanS(l.replace(/[+\-−＋].*$/, ''))).filter(l => l.length >= 1 && !/^[ー一]+$/.test(l)).slice(0, 2);
       if (vals.length && lines.length < vals.length) lines = [];
     }
-    const nm = await ocr(cropBin(src, sw, sh, fr, 0.12, 0.0, 0.6, 0.27, th, Math.round(ps.w * 0.8)), 7);
+    const nm = await pNm;
     const sl = countSlots(slotMask(src, sw, sh, fr, th > 0 ? 0.3 + (th - 130) / 200 : 0.45));
     if (window.__mhxxLog) window.__mhxxLog.push({ ps, lines, vv, nm, sl });
     let got = 0;
@@ -1014,13 +1032,14 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
       // 直近の読み取りのうち、今の結果と同じものが3回以上あれば「安定」
       const cur = [rr.s1, nsk >= 2 ? rr.s2 : '', rr.v1, nsk >= 2 ? rr.v2 : undefined, rr.slot].join('|');
       // 1位の票が十分多く、2位の1.5倍以上あれば、その項目は安定(手で直した項目は安定扱い)
+      const FZ_TOP = window.FZ_TOP || 1.8;
       const fieldOk = (k, o) => {
         if (locks[k]) return true;
         const e = Object.values(o).sort((x, y) => y - x);
-        return (e[0] || 0) >= 2.5 && (e[0] || 0) >= 1.5 * (e[1] || 0);
+        return (e[0] || 0) >= FZ_TOP && (e[0] || 0) >= 1.5 * (e[1] || 0);
       };
       const need2 = nsk >= 2 || Object.keys(votes.v[1]).length > 0;   // 2つ目の数値が見えていればスキル2も必要
-      const ok = votes.frozen || !votes.batch && votes.n >= 6 && fieldOk('s1', votes.s[0]) && fieldOk('v1', votes.v[0]) && fieldOk('slot', votes.slot) && (!need2 || (fieldOk('s2', votes.s[1]) && fieldOk('v2', votes.v[1])));
+      const ok = votes.frozen || !votes.batch && votes.n >= 4 && fieldOk('s1', votes.s[0]) && fieldOk('v1', votes.v[0]) && fieldOk('slot', votes.slot) && (!need2 || (fieldOk('s2', votes.s[1]) && fieldOk('v2', votes.v[1])));
       const dup = lastReg && keyOf({ type: rr.type, s1: rr.s1, v1: rr.v1, s2: nsk >= 2 ? rr.s2 : '', v2: rr.v2, slot: rr.slot }) === lastReg;
       if (ok && !votes.frozen) { votes.frozen = true; votes.curR = { s1: rr.s1, s2: nsk >= 2 ? rr.s2 : '', v1: rr.v1, v2: nsk >= 2 ? rr.v2 : '', slot: rr.slot }; votes.curKey = cur; votes.curV = [rr.v1].concat(nsk >= 2 ? [rr.v2] : []).join('|'); }
       $('#rcInfo').textContent = votes.autoMsg ? votes.autoMsg : votes.frozen ? `確定・登録できます${dup ? '(登録済みと同じ内容)' : ''}` : `読み取り中…${dup ? '(登録済みと同じ内容)' : ''}`;
