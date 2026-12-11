@@ -233,6 +233,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
           <button class="obtn pri" id="camBtn">カメラ</button>
           <button class="obtn" id="shootBtn">撮影して読む</button>
           <button class="obtn" id="photoBtn">写真</button>
+          <button class="obtn" id="vidBtn">動画</button>
         </div>
         <div class="ovl" id="ctlPhoto" hidden>
           <button class="obtn pri" id="readSelBtn" disabled>この範囲を読む</button>
@@ -240,6 +241,7 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
           <button class="obtn" id="backCamBtn">戻る</button>
         </div>
         <input type="file" id="photoIn" accept="image/*" hidden>
+        <input type="file" id="vidIn" accept="video/*" hidden>
         <input type="file" id="shootIn" accept="image/*" capture="environment" hidden>
       </div>
       <form class="rc" id="rc" autocomplete="off">
@@ -1246,6 +1248,72 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px s
     inp.value = '';
     openPhoto(f);
   });
+  /* 動画から読む: 撮った動画を少しずつ進めながら読み、見つかった護石をまとめて登録する */
+  const VSTEP = 0.25;   // 0.25秒ごとに1コマ読む
+  let vidRun = null;
+  $('#vidBtn').addEventListener('click', () => $('#vidIn').click());
+  $('#vidIn').addEventListener('change', () => { const inp = $('#vidIn'), f = inp.files && inp.files[0]; inp.value = ''; if (f) readVideo(f); });
+  const simLine = t => [t.type, t.slot, t.s1, t.v1].concat(t.s2 ? [t.s2, t.v2] : []).join(',');
+  async function readVideo(f) {
+    stopCam();
+    const run = vidRun = { stop: false, found: [] };
+    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto';
+    const url = URL.createObjectURL(f); v.src = url;
+    const show = (msg) => {
+      $('#dNote').textContent = msg;
+      $('#dText').value = run.found.map(simLine).join('\n');
+    };
+    dataSheet('動画から読み取り', '動画を読み込み中…', '', true, [['中止', '', () => { run.stop = true; }]]);
+    try {
+      await new Promise((res, rej) => { v.onloadedmetadata = res; v.onerror = () => rej(new Error('video')); setTimeout(() => rej(new Error('timeout')), 15000); });
+      await loadTess();
+      const dur = v.duration || 0, W = v.videoWidth, H = v.videoHeight;
+      if (!dur || !W) throw new Error('video');
+      const c = document.createElement('canvas'); c.width = W; c.height = H; const cx = c.getContext('2d', { willReadFrequently: true });
+      resetRead(); let k = 0, last = '', snaps = [];
+      const rec = tt => { if (tt && tt.s1 && !skBad(tt) && keyOf(tt) !== last) { run.found.push(tt); last = keyOf(tt); } };
+      for (let t = 0.2; t < dur && !run.stop; t += VSTEP) {
+        await new Promise(res => { const done = () => { v.removeEventListener('seeked', done); res(); }; v.addEventListener('seeked', done); v.currentTime = t; setTimeout(done, 3000); });
+        cx.drawImage(v, 0, 0, W, H);
+        show(`読み取り中… ${Math.round(t / dur * 100)}%(${run.found.length}個見つかりました)`);
+        const fr = locate(c, W, H, null, 'low'); if (!fr) continue;
+        const got = await readOnce(c, W, H, fr, R.passes[k++ % R.passes.length]);
+        if (!got) continue;
+        showR();
+        if (changed()) {
+          // 確定する前に次の護石へ進んだ: 切り替わる少し前までの読み取り結果で拾う
+          if (!votes.vidDone) { const sn = snaps.length >= 3 ? snaps[snaps.length - 3] : null; if (sn && sn.n >= 4) rec(sn.t); }
+          resetRead(); snaps = []; continue;
+        }
+        snaps.push({ t: curT(), n: votes.n }); if (snaps.length > 4) snaps.shift();
+        if (votes.frozen && !votes.vidDone) { votes.vidDone = true; rec(curT()); }
+      }
+      // 最後の護石が確定前に動画が終わったときも、読めたところまでで拾う
+      if (!run.stop && votes.n >= 4 && !votes.vidDone) rec(curT());
+    } catch (e) {
+      $('#dNote').textContent = '動画を読み込めませんでした。別の動画で試してください。'; URL.revokeObjectURL(url); vidRun = null; return;
+    }
+    URL.revokeObjectURL(url); vidRun = null; resetRead();
+    // 結果: 1行1個の「レア,スロット,スキル1,ポイント,スキル2,ポイント」。間違いは直接直したり、行ごと消したりできる
+    const have = new Set(list.map(keyOf));
+    const dupN = run.found.filter(t => have.has(keyOf(t))).length;
+    dataSheet('動画から読み取り', `${run.found.length}個見つかりました${dupN ? `(うち${dupN}個は登録済みと同じ・登録時に飛ばします)` : ''}。間違いはこの欄で直すか、行ごと消してから「まとめて登録」を押してください。`, run.found.map(simLine).join('\n'), false, [
+      ['閉じる', '', () => closeS('#dataSheet')],
+      ['まとめて登録', 'pri', () => {
+        const items = [], bad = [];
+        for (const line of $('#dText').value.split(/\r?\n/)) {
+          if (!line.trim()) continue;
+          const c = line.split(/[,，\t]/).map(x => x.trim());
+          const t = clean({ type: c[0], slot: c[1], s1: c[2], v1: c[3], s2: c[4] || '', v2: c[5] });
+          if (t) items.push(t); else bad.push(line);
+        }
+        if (bad.length) { $('#dErr').textContent = `読めない行があります: ${bad[0]}`; return; }
+        const hv = new Set(list.map(keyOf)), add = items.filter(t => !hv.has(keyOf(t)));
+        closeS('#dataSheet');
+        replaceAll(list.concat(add), `${add.length}個を登録しました${items.length - add.length ? `(登録済み${items.length - add.length}個は飛ばしました)` : ''}`);
+      }],
+    ]);
+  }
   function openPhoto(f) {
     stopCam();
     const img = $('#pimg'); if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);
