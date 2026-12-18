@@ -57,8 +57,8 @@ header h1{margin:0;font-size:20px;font-weight:700;flex:none;white-space:nowrap}
 .edit-mode .r.item:active{background:var(--line)}
 .empty{padding:48px 24px;margin:0;text-align:center;color:var(--sub)}
 .empty .btn{display:block;margin:16px auto 0}
-.r .s.hit{font-weight:700}
-.r .s.hit::before{content:"";display:inline-block;width:6px;height:6px;border-radius:3px;background:var(--accent);margin-right:5px;vertical-align:middle}
+/* 検索で一致したスキルは、太字や印を付けず(幅が変わって省略されるため)下線で示す */
+.r .s.hit{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:5px}
 .sform{padding:12px 14px 4px;background:var(--bg);border-bottom:1px solid var(--line)}
 .sform .row{display:flex;gap:8px;margin-bottom:8px;align-items:center}
 .sform .row input{flex:1}
